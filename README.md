@@ -48,16 +48,22 @@ Password seluruh akun demo: `FixoraDemo2026!`. Untuk berganti role, logout lalu 
 
    - `APP_ENV=production`
    - `APP_DEBUG=false`
-   - `APP_KEY` dengan key Laravel yang dibuat satu kali dan disimpan sebagai secret
+   - `APP_KEY` (opsional: EthioDeploy membuat dan menyimpan key bila belum diatur; jangan menggantinya setelah aplikasi mulai digunakan)
    - `APP_URL` dengan URL HTTPS aplikasi
    - `DB_CONNECTION=mysql`
-   - `DATABASE_URL` dengan URL koneksi dari addon database
+   - Tambahkan addon MySQL; EthioDeploy otomatis memasok `DATABASE_URL`
    - `SESSION_SECURE_COOKIE=true`
    - Variabel SMTP (`MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, dan `MAIL_FROM_ADDRESS`) agar email dapat dikirim
 
-2. Gunakan perintah start `php artisan migrate --force && ethiodeploy-start`. Jalankan `php artisan db:seed --force` satu kali untuk membuat role dan kategori awal.
-3. Buat Administrator pertama melalui shell/console aplikasi dengan `php artisan fixora:create-admin`. Password dimasukkan melalui prompt tersembunyi dan perintah menolak membuat Administrator kedua.
-4. Jangan menyalin `.env` lokal atau menjalankan seeder data demo di production. Pastikan migrasi berhasil dan lakukan smoke test login, pembuatan user, serta alur work order setelah deploy.
+2. Tandai `APP_KEY`, `MAIL_PASSWORD`, dan password bootstrap sebagai sensitif/runtime-only; variabel bootstrap nama/email cukup runtime-only. `DATABASE_URL` dari addon otomatis disuntikkan—perlakukan sebagai password dan jangan dibagikan atau disalin manual. Jangan menyalin `.env` lokal atau mengirim secret melalui chat.
+3. Untuk deploy pertama, tambahkan variabel runtime-only `FIXORA_BOOTSTRAP_ADMIN_NAME`, `FIXORA_BOOTSTRAP_ADMIN_EMAIL`, dan `FIXORA_BOOTSTRAP_ADMIN_PASSWORD`. Atur sementara Start command menjadi:
+
+   ```bash
+   php artisan migrate --force && php artisan db:seed --force && php artisan fixora:create-admin --from-env && ethiodeploy-start
+   ```
+
+   Seeder production hanya membuat role dan kategori; akun demo tidak dibuat. Perintah bootstrap menolak duplikasi Admin dan menggunakan password dari environment tanpa menampilkannya.
+4. Setelah deploy pertama sehat, hapus ketiga variabel `FIXORA_BOOTSTRAP_ADMIN_*` lalu kembalikan Start command menjadi `php artisan migrate --force && ethiodeploy-start`. Lakukan deploy ulang dan uji login Admin, pembuatan user, serta alur work order.
 
 EthioDeploy menyediakan database melalui `DATABASE_URL`; konfigurasi database FIXORA menggunakan nilai itu sebagai fallback bila `DB_URL` tidak ditetapkan.
 

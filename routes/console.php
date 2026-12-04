@@ -4,6 +4,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules;
@@ -13,11 +14,11 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Artisan::command('fixora:create-admin {--name=} {--email=}', function () {
+Artisan::command('fixora:create-admin {--name=} {--email=} {--from-env}', function () {
     if (User::whereHas('role', fn ($query) => $query->where('slug', 'admin'))->exists()) {
-        $this->error('Akun Administrator sudah tersedia.');
+        $this->info('Akun Administrator sudah tersedia; tidak ada perubahan.');
 
-        return Command::FAILURE;
+        return Command::SUCCESS;
     }
 
     $adminRole = Role::query()->where('slug', 'admin')->first();
@@ -28,10 +29,19 @@ Artisan::command('fixora:create-admin {--name=} {--email=}', function () {
         return Command::FAILURE;
     }
 
-    $name = $this->option('name') ?: $this->ask('Nama Administrator');
-    $email = $this->option('email') ?: $this->ask('Email Administrator');
-    $password = $this->secret('Kata sandi Administrator');
-    $passwordConfirmation = $this->secret('Konfirmasi kata sandi');
+    $fromEnvironment = (bool) $this->option('from-env');
+    $name = $this->option('name') ?: env('FIXORA_BOOTSTRAP_ADMIN_NAME');
+    $email = $this->option('email') ?: env('FIXORA_BOOTSTRAP_ADMIN_EMAIL');
+
+    if (! $fromEnvironment) {
+        $name = $name ?: $this->ask('Nama Administrator');
+        $email = $email ?: $this->ask('Email Administrator');
+        $password = $this->secret('Kata sandi Administrator');
+        $passwordConfirmation = $this->secret('Konfirmasi kata sandi');
+    } else {
+        $password = env('FIXORA_BOOTSTRAP_ADMIN_PASSWORD');
+        $passwordConfirmation = $password;
+    }
 
     $validator = Validator::make([
         'name' => $name,
@@ -52,12 +62,31 @@ Artisan::command('fixora:create-admin {--name=} {--email=}', function () {
         return Command::FAILURE;
     }
 
-    User::create([
-        'role_id' => $adminRole->id,
-        'name' => $name,
-        'email' => $email,
-        'password' => Hash::make($password),
-    ]);
+    $created = DB::transaction(function () use ($adminRole, $name, $email, $password): bool {
+        $lockedRole = Role::query()
+            ->whereKey($adminRole->id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        if ($lockedRole->users()->exists()) {
+            return false;
+        }
+
+        User::create([
+            'role_id' => $lockedRole->id,
+            'name' => $name,
+            'email' => $email,
+            'password' => Hash::make($password),
+        ]);
+
+        return true;
+    });
+
+    if (! $created) {
+        $this->info('Akun Administrator sudah tersedia; tidak ada perubahan.');
+
+        return Command::SUCCESS;
+    }
 
     $this->info('Akun Administrator berhasil dibuat.');
 

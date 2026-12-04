@@ -9,7 +9,17 @@
         <div><label for="estimated_cost">Estimasi biaya</label><input id="estimated_cost" type="number" step="0.01" min="0" name="estimated_cost" value="{{ old('estimated_cost', $workOrder->estimated_cost ?? '') }}" class="w-full"></div>
     @endif
     @if (isset($workOrder))
-        <div><label for="status">Status</label><select id="status" name="status" class="w-full">@foreach ($canManage ? ['open' => 'Terbuka', 'assigned' => 'Ditugaskan', 'in_progress' => 'Diproses', 'completed' => 'Selesai', 'verified' => 'Diverifikasi', 'cancelled' => 'Dibatalkan'] : ['in_progress' => 'Mulai / lanjutkan', 'completed' => 'Selesai'] as $value => $label)<option value="{{ $value }}" @selected(old('status', $workOrder->status) === $value)>{{ $label }}</option>@endforeach</select></div>
+        <div>
+            <label for="status">Status</label>
+            <select id="status" name="status" class="w-full">@foreach ($statusOptions as $value => $label)<option value="{{ $value }}" @selected(old('status', $workOrder->status) === $value)>{{ $label }}</option>@endforeach</select>
+            <p class="mt-1 text-xs text-text-3">
+                @if ($canManage)
+                    Teknisi memperbarui progres dan menandai pekerjaan selesai. Manager dapat memverifikasi hasilnya.
+                @else
+                    Perbarui progres pekerjaan Anda. Manager akan memverifikasi setelah Anda menandai selesai.
+                @endif
+            </p>
+        </div>
         <div><label for="actual_cost">Biaya aktual</label><input id="actual_cost" type="number" step="0.01" min="0" name="actual_cost" value="{{ old('actual_cost', $workOrder->actual_cost ?? '') }}" class="w-full"></div>
         <div class="md:col-span-2"><label for="completion_notes">Catatan penyelesaian</label><textarea id="completion_notes" name="completion_notes" rows="3" class="w-full">{{ old('completion_notes', $workOrder->completion_notes ?? '') }}</textarea></div>
     @else

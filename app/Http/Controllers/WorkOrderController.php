@@ -114,18 +114,17 @@ class WorkOrderController extends Controller
             'workOrder' => $workOrder,
             'technicians' => Technician::where('employment_status', 'active')->orderBy('name')->get(),
             'canManage' => $this->isManager(),
+            'statusOptions' => $this->statusOptions($workOrder),
         ]);
     }
 
     public function update(Request $request, WorkOrder $workOrder): RedirectResponse
     {
         $this->authorizeWorkOrder($workOrder);
-        $statusRule = $this->isManager()
-            ? Rule::in(['open', 'assigned', 'in_progress', 'completed', 'verified', 'cancelled'])
-            : Rule::in(['in_progress', 'completed']);
+        $statusOptions = $this->statusOptions($workOrder);
 
         $data = $request->validate([
-            'status' => ['required', $statusRule],
+            'status' => ['required', Rule::in(array_keys($statusOptions))],
             'technician_id' => [$this->isManager() ? 'nullable' : 'prohibited', 'integer', 'exists:technicians,id'],
             'scheduled_start_at' => [$this->isManager() ? 'nullable' : 'prohibited', 'nullable', 'date'],
             'estimated_cost' => [$this->isManager() ? 'nullable' : 'prohibited', 'nullable', 'numeric', 'min:0'],
@@ -136,6 +135,20 @@ class WorkOrderController extends Controller
 
         $oldStatus = $workOrder->status;
         $newStatus = $data['status'];
+        $technicianId = array_key_exists('technician_id', $data)
+            ? $data['technician_id']
+            : $workOrder->technician_id;
+
+        if ($this->isManager() && $newStatus === 'open' && ! empty($technicianId)) {
+            $data['status'] = 'assigned';
+            $newStatus = 'assigned';
+        }
+        if ($this->isManager() && $newStatus === 'assigned' && empty($technicianId)) {
+            throw ValidationException::withMessages([
+                'technician_id' => 'Pilih teknisi untuk work order berstatus ditugaskan.',
+            ]);
+        }
+
         $now = now();
 
         if ($newStatus === 'in_progress' && ! $workOrder->started_at) {
@@ -214,6 +227,53 @@ class WorkOrderController extends Controller
     private function isTechnician(): bool
     {
         return Auth::user()?->role?->slug === 'technician';
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function statusOptions(WorkOrder $workOrder): array
+    {
+        if ($this->isManager()) {
+            return match ($workOrder->status) {
+                'open' => [
+                    'open' => 'Terbuka',
+                    'assigned' => 'Ditugaskan',
+                    'cancelled' => 'Dibatalkan',
+                ],
+                'assigned' => [
+                    'open' => 'Terbuka',
+                    'assigned' => 'Ditugaskan',
+                    'cancelled' => 'Dibatalkan',
+                ],
+                'in_progress' => [
+                    'in_progress' => 'Diproses',
+                    'cancelled' => 'Dibatalkan',
+                ],
+                'completed' => [
+                    'completed' => 'Selesai',
+                    'verified' => 'Diverifikasi',
+                ],
+                'verified' => ['verified' => 'Diverifikasi'],
+                'cancelled' => ['cancelled' => 'Dibatalkan'],
+                default => [],
+            };
+        }
+
+        return match ($workOrder->status) {
+            'assigned' => [
+                'in_progress' => 'Mulai pekerjaan',
+                'completed' => 'Selesai',
+            ],
+            'in_progress' => [
+                'in_progress' => 'Diproses',
+                'completed' => 'Selesai',
+            ],
+            'completed' => ['completed' => 'Selesai'],
+            'verified' => ['verified' => 'Diverifikasi'],
+            'cancelled' => ['cancelled' => 'Dibatalkan'],
+            default => [],
+        };
     }
 
     private function authorizeManager(): void

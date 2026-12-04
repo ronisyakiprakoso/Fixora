@@ -9,6 +9,7 @@ use App\Models\Location;
 use App\Models\MaintenanceRequest;
 use App\Models\Role;
 use App\Models\SparePart;
+use App\Models\Technician;
 use App\Models\User;
 use App\Models\WorkOrder;
 use Database\Seeders\AssetCategorySeeder;
@@ -173,24 +174,57 @@ class DomainCrudTest extends TestCase
 
         $maintenanceRequest = MaintenanceRequest::firstOrFail();
         $manager = $this->userWithRole('facility-manager');
+        $technicianUser = $this->userWithRole('technician');
+        $technician = Technician::create([
+            'user_id' => $technicianUser->id,
+            'name' => 'Assigned Technician',
+            'expertise' => 'Electrical',
+            'employment_status' => 'active',
+        ]);
 
         $this->actingAs($manager)
             ->post(route('work-orders.store'), [
                 'maintenance_request_id' => $maintenanceRequest->id,
-                'status' => 'open',
+                'technician_id' => $technician->id,
+                'status' => 'assigned',
             ])
             ->assertRedirect();
 
         $workOrder = WorkOrder::firstOrFail();
         $this->assertSame('approved', $maintenanceRequest->fresh()->status);
-        $this->get(route('work-orders.edit', $workOrder))->assertOk();
+        $this->get(route('work-orders.edit', $workOrder))
+            ->assertOk()
+            ->assertSee('Teknisi memperbarui progres dan menandai pekerjaan selesai.')
+            ->assertDontSee('Diproses')
+            ->assertDontSee('Selesai');
         $this->get(route('work-orders.show', $workOrder))->assertOk();
 
-        $this->put(route('work-orders.update', $workOrder), [
+        $this->from(route('work-orders.edit', $workOrder))
+            ->put(route('work-orders.update', $workOrder), [
             'status' => 'in_progress',
+            'technician_id' => $technician->id,
             'actual_cost' => 0,
             'completion_notes' => '',
-        ])->assertRedirect(route('work-orders.show', $workOrder));
+        ])->assertRedirect(route('work-orders.edit', $workOrder))
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame('assigned', $workOrder->fresh()->status);
+
+        $this->from(route('work-orders.edit', $workOrder))
+            ->put(route('work-orders.update', $workOrder), [
+                'status' => 'verified',
+                'technician_id' => $technician->id,
+                'actual_cost' => 0,
+                'completion_notes' => '',
+            ])->assertRedirect(route('work-orders.edit', $workOrder))
+            ->assertSessionHasErrors('status');
+
+        $this->actingAs($technicianUser)
+            ->put(route('work-orders.update', $workOrder), [
+                'status' => 'in_progress',
+                'actual_cost' => 0,
+                'completion_notes' => '',
+            ])->assertRedirect(route('work-orders.show', $workOrder));
 
         $this->assertSame('in_progress', $workOrder->fresh()->status);
         $this->assertSame('in_progress', $maintenanceRequest->fresh()->status);
@@ -198,6 +232,43 @@ class DomainCrudTest extends TestCase
             'work_order_id' => $workOrder->id,
             'new_status' => 'in_progress',
         ]);
+
+        $this->actingAs($manager)
+            ->from(route('work-orders.edit', $workOrder))
+            ->put(route('work-orders.update', $workOrder), [
+                'status' => 'completed',
+                'technician_id' => $technician->id,
+                'actual_cost' => 0,
+                'completion_notes' => '',
+            ])->assertRedirect(route('work-orders.edit', $workOrder))
+            ->assertSessionHasErrors('status');
+
+        $this->actingAs($technicianUser)
+            ->put(route('work-orders.update', $workOrder), [
+                'status' => 'completed',
+                'actual_cost' => 0,
+                'completion_notes' => 'Lamp replaced and tested.',
+            ])->assertRedirect(route('work-orders.show', $workOrder));
+
+        $this->actingAs($manager)
+            ->put(route('work-orders.update', $workOrder), [
+                'status' => 'verified',
+                'technician_id' => $technician->id,
+                'actual_cost' => 0,
+                'completion_notes' => 'Lamp replaced and tested.',
+            ])->assertRedirect(route('work-orders.show', $workOrder));
+
+        $this->assertSame('verified', $workOrder->fresh()->status);
+        $this->assertSame($manager->id, $workOrder->fresh()->verified_by);
+
+        $this->actingAs($technicianUser)
+            ->from(route('work-orders.edit', $workOrder))
+            ->put(route('work-orders.update', $workOrder), [
+                'status' => 'completed',
+                'actual_cost' => 0,
+                'completion_notes' => 'Lamp replaced and tested.',
+            ])->assertRedirect(route('work-orders.edit', $workOrder))
+            ->assertSessionHasErrors('status');
     }
 
     public function test_spare_part_stock_adjustments_are_recorded(): void

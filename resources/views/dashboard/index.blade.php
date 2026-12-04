@@ -3,15 +3,55 @@
 @section('title', 'Dasbor')
 @section('page-description', 'Ringkasan operasional · '.now()->locale('id')->translatedFormat('l, d F Y'))
 
-@section('header-action')
-    <a href="{{ route('maintenance-requests.create') }}" class="btn-primary">
-        <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
-        <span class="hidden sm:inline">Buat permintaan</span>
-        <span class="sm:hidden">Buat</span>
-    </a>
-@endsection
-
 @section('content')
+    <section class="relative isolate mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-[#172a35] via-[#203844] to-[#26334a] px-6 py-7 text-white shadow-[0_20px_60px_-24px_rgba(15,23,42,0.5)] sm:px-8 sm:py-9 lg:px-10" aria-labelledby="dashboard-welcome-title">
+        <div aria-hidden="true" class="pointer-events-none absolute -right-24 -top-36 h-96 w-96 rounded-full border-[36px] border-white/[0.04]"></div>
+        <div aria-hidden="true" class="pointer-events-none absolute -bottom-48 right-40 h-80 w-80 rounded-full border border-emerald-200/[0.08]"></div>
+
+        <div class="relative flex flex-col justify-between gap-8 sm:flex-row sm:items-end">
+            <div class="max-w-2xl">
+                <p class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3 py-1.5 text-xs font-semibold tracking-wide text-white/75">
+                    <i data-lucide="calendar-clock" class="h-3.5 w-3.5 text-emerald-300" aria-hidden="true"></i>
+                    {{ now()->locale('id')->translatedFormat('l, d F Y') }}
+                </p>
+                <h2 id="dashboard-welcome-title" class="mt-4 font-heading text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+                    Semua fasilitas, satu kendali.
+                </h2>
+                <p class="mt-3 max-w-xl text-sm leading-6 text-white/70 sm:text-base">
+                    Pantau permintaan perbaikan, kondisi aset, dan pekerjaan pemeliharaan dari satu tempat.
+                </p>
+                <div class="mt-6 flex flex-wrap gap-3">
+                    <a href="{{ route('maintenance-requests.create') }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#ea6b3b] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#f07b4f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                        <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+                        Buat permintaan
+                    </a>
+                    <a href="{{ route('maintenance-requests.index') }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 bg-white/[0.06] px-4 py-2.5 text-sm font-semibold text-white/90 transition hover:bg-white/[0.12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                        Lihat permintaan
+                        <span aria-hidden="true">→</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="relative hidden w-64 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-sm sm:block lg:mr-2">
+                <div aria-hidden="true" class="absolute -right-8 -top-10 h-32 w-32 rounded-full border-[18px] border-emerald-200/[0.08]"></div>
+                <p class="relative text-xs font-semibold uppercase tracking-[0.14em] text-white/55">Pusat kendali</p>
+                <div class="relative mt-5 flex items-center gap-3">
+                    <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-300/15 text-emerald-200">
+                        <i data-lucide="building-2" class="h-5 w-5" aria-hidden="true"></i>
+                    </span>
+                    <div>
+                        <p class="font-heading text-base font-semibold text-white">FIXORA</p>
+                        <p class="mt-0.5 text-xs text-white/60">Manajemen fasilitas</p>
+                    </div>
+                </div>
+                <div class="relative mt-5 flex items-center gap-2 border-t border-white/10 pt-4 text-xs text-white/65">
+                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-300"></span>
+                    Satu ruang untuk operasional harian
+                </div>
+            </div>
+        </div>
+    </section>
+
     <section class="surface-panel overflow-hidden rounded-xl" aria-labelledby="attention-title">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
             <div class="flex items-center gap-3">
@@ -65,29 +105,57 @@
     <section class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan operasional">
         @foreach ($stats as $stat)
             @php
-                $iconSurface = match ($stat['icon']) {
-                    'clipboard-clock' => 'bg-warning-bg text-warning',
-                    'wrench' => 'bg-info-bg text-info',
-                    'circle-check' => 'bg-success-bg text-success',
-                    default => 'bg-primary-soft text-primary-ink',
+                $statTheme = match ($stat['icon']) {
+                    'clipboard-clock' => [
+                        'card' => 'border-amber-200 bg-amber-50',
+                        'icon' => 'bg-amber-100 text-amber-700',
+                        'label' => 'text-amber-950/75',
+                        'value' => 'text-amber-950',
+                        'hint' => 'text-amber-900/65',
+                        'action' => 'text-amber-800',
+                    ],
+                    'wrench' => [
+                        'card' => 'border-blue-200 bg-blue-50',
+                        'icon' => 'bg-blue-100 text-blue-700',
+                        'label' => 'text-blue-950/75',
+                        'value' => 'text-blue-950',
+                        'hint' => 'text-blue-900/65',
+                        'action' => 'text-blue-800',
+                    ],
+                    'circle-check' => [
+                        'card' => 'border-emerald-200 bg-emerald-50',
+                        'icon' => 'bg-emerald-100 text-emerald-700',
+                        'label' => 'text-emerald-950/75',
+                        'value' => 'text-emerald-950',
+                        'hint' => 'text-emerald-900/65',
+                        'action' => 'text-emerald-800',
+                    ],
+                    default => [
+                        'card' => 'border-[#243c49] bg-[#203844]',
+                        'icon' => 'bg-white/10 text-emerald-200',
+                        'label' => 'text-white/75',
+                        'value' => 'text-white',
+                        'hint' => 'text-white/60',
+                        'action' => 'text-white',
+                    ],
                 };
             @endphp
             @if (! empty($stat['url']))
-                <a href="{{ $stat['url'] }}" class="surface-panel group block rounded-xl p-5 transition duration-200 hover:-translate-y-0.5 hover:border-border-strong">
+                <a href="{{ $stat['url'] }}" class="group block rounded-xl border p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-md {{ $statTheme['card'] }}">
             @else
-                <article class="surface-panel rounded-xl p-5">
+                <article class="rounded-xl border p-5 {{ $statTheme['card'] }}">
             @endif
                 <div class="flex items-center justify-between gap-3">
-                    <p class="text-sm font-medium text-text-2">{{ $stat['label'] }}</p>
-                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl {{ $iconSurface }}">
+                    <p class="text-sm font-medium {{ $statTheme['label'] }}">{{ $stat['label'] }}</p>
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl {{ $statTheme['icon'] }}">
                         <i data-lucide="{{ $stat['icon'] }}" class="h-[18px] w-[18px]" aria-hidden="true"></i>
                     </span>
                 </div>
-                <p class="font-data mt-4 text-4xl leading-none tracking-tight text-text">{{ number_format($stat['value'], 0, ',', '.') }}</p>
+                <p class="font-data mt-4 text-4xl leading-none tracking-tight {{ $statTheme['value'] }}">{{ number_format($stat['value'], 0, ',', '.') }}</p>
                 <div class="mt-3 flex min-h-5 items-center justify-between gap-2">
-                    <p class="text-xs leading-5 text-text-3">{{ $stat['hint'] }}</p>
+                    <p class="text-xs leading-5 {{ $statTheme['hint'] }}">{{ $stat['hint'] }}</p>
                     @if (isset($stat['action']))
-                        <span class="shrink-0 text-xs font-semibold text-primary-ink transition sm:opacity-0 sm:group-hover:opacity-100">{{ $stat['action'] }} <span aria-hidden="true">→</span></span>
+                        <span class="shrink-0 text-xs font-semibold {{ $statTheme['action'] }} transition sm:opacity-0 sm:group-hover:opacity-100">{{ $stat['action'] }} <span aria-hidden="true">→</span></span>
                     @endif
                 </div>
             @if (! empty($stat['url']))

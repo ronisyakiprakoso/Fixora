@@ -18,7 +18,9 @@ class ProfileNavigationTest extends TestCase
         $response->assertOk()
             ->assertSee(route('profile.edit'), false)
             ->assertSee('aria-label="FIXORA - kembali ke dashboard"', false)
-            ->assertSee('href="'.route('dashboard').'"', false);
+            ->assertSee('href="'.route('dashboard').'"', false)
+            ->assertSee('Semua fasilitas, satu kendali.')
+            ->assertSee('href="'.route('maintenance-requests.create').'"', false);
     }
 
     public function test_guest_brand_logo_links_to_the_home_page(): void

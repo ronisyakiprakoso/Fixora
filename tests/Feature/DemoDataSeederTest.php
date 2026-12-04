@@ -93,9 +93,24 @@ class DemoDataSeederTest extends TestCase
             ->assertSee('Work Order saya')
             ->assertSee('DEMO-WO-004')
             ->assertDontSee('DEMO-WO-003')
+            ->assertDontSee('maintenance-requests.create')
+            ->assertDontSee('Permintaan saya')
             ->assertDontSee('Total aset')
             ->assertDontSee('Kondisi aset')
             ->assertDontSee('Permintaan terbaru');
+    }
+
+    public function test_technician_cannot_create_maintenance_requests(): void
+    {
+        $this->seed();
+        $technician = User::where('email', 'technician.siti@fixora.test')->firstOrFail();
+
+        $this->actingAs($technician)
+            ->get(route('maintenance-requests.create'))
+            ->assertForbidden();
+
+        $this->post(route('maintenance-requests.store'))
+            ->assertForbidden();
     }
 
     public function test_employee_dashboard_focuses_on_personal_requests_not_global_asset_data(): void

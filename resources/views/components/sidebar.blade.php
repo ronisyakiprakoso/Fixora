@@ -3,8 +3,10 @@
     $isManager = in_array($role, ['admin', 'facility-manager'], true);
     $navigation = [
         ['route' => 'dashboard', 'label' => 'Dasbor', 'icon' => 'layout-dashboard'],
-        ['route' => 'maintenance-requests.index', 'label' => 'Permintaan Perbaikan', 'icon' => 'clipboard-list'],
     ];
+    if ($role !== 'technician') {
+        $navigation[] = ['route' => 'maintenance-requests.index', 'label' => 'Permintaan Perbaikan', 'icon' => 'clipboard-list'];
+    }
     $management = [
         ['route' => 'buildings.index', 'label' => 'Gedung', 'icon' => 'building-2'],
         ['route' => 'assets.index', 'label' => 'Aset', 'icon' => 'package'],

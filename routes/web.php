@@ -15,7 +15,14 @@ Route::view('/', 'welcome');
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    Route::resource('maintenance-requests', MaintenanceRequestController::class);
+    Route::middleware('role:admin,facility-manager,employee')->group(function () {
+        Route::get('maintenance-requests/create', [MaintenanceRequestController::class, 'create'])
+            ->name('maintenance-requests.create');
+        Route::post('maintenance-requests', [MaintenanceRequestController::class, 'store'])
+            ->name('maintenance-requests.store');
+    });
+    Route::resource('maintenance-requests', MaintenanceRequestController::class)
+        ->except(['create', 'store']);
     Route::resource('work-orders', WorkOrderController::class)
         ->middleware('role:admin,facility-manager,technician');
 

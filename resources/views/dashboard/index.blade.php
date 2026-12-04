@@ -32,10 +32,6 @@
                             <i data-lucide="wrench" class="h-4 w-4" aria-hidden="true"></i>
                             Work Order saya
                         </a>
-                        <a href="{{ route('maintenance-requests.index') }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 bg-white/[0.06] px-4 py-2.5 text-sm font-semibold text-white/90 transition hover:bg-white/[0.12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-                            Permintaan saya
-                            <span aria-hidden="true">→</span>
-                        </a>
                     @else
                         <a href="{{ route('maintenance-requests.create') }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#ea6b3b] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#f07b4f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                             <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>

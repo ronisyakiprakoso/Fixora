@@ -70,17 +70,26 @@ class MaintenanceRequestController extends Controller
             'maintenanceRequest' => $maintenanceRequest,
             'assets' => Asset::with('location')->orderBy('name')->get(),
             'locations' => Location::orderBy('name')->get(),
+            'canUpdateStatus' => ! $maintenanceRequest->workOrder()->withTrashed()->exists(),
         ]);
     }
 
     public function update(Request $request, MaintenanceRequest $maintenanceRequest): RedirectResponse
     {
         $this->authorizeManager();
-        $data = $request->validate($this->rules(true));
+        $canUpdateStatus = ! $maintenanceRequest->workOrder()->withTrashed()->exists();
+        $data = $request->validate($this->rules(true, $canUpdateStatus));
         $this->validateAssetLocation($data['asset_id'] ?? null, $data['location_id']);
 
-        $data['reviewed_by'] = Auth::id();
-        $data['reviewed_at'] = now();
+        if ($canUpdateStatus) {
+            $data['reviewed_by'] = Auth::id();
+            $data['reviewed_at'] = now();
+
+            if ($data['status'] !== 'rejected') {
+                $data['rejection_reason'] = null;
+            }
+        }
+
         $maintenanceRequest->update($data);
 
         return redirect()->route('maintenance-requests.show', $maintenanceRequest)
@@ -95,7 +104,7 @@ class MaintenanceRequestController extends Controller
         return redirect()->route('maintenance-requests.index')->with('success', 'Permintaan berhasil diarsipkan.');
     }
 
-    private function rules(bool $manager = false): array
+    private function rules(bool $manager = false, bool $canUpdateStatus = true): array
     {
         $rules = [
             'asset_id' => ['nullable', 'integer', 'exists:assets,id'],
@@ -106,8 +115,13 @@ class MaintenanceRequestController extends Controller
         ];
 
         if ($manager) {
-            $rules['status'] = ['required', Rule::in(['pending', 'approved', 'in_progress', 'completed', 'rejected'])];
-            $rules['rejection_reason'] = ['nullable', 'required_if:status,rejected', 'string'];
+            if ($canUpdateStatus) {
+                $rules['status'] = ['required', Rule::in(['pending', 'approved', 'rejected'])];
+                $rules['rejection_reason'] = ['nullable', 'required_if:status,rejected', 'string'];
+            } else {
+                $rules['status'] = ['prohibited'];
+                $rules['rejection_reason'] = ['prohibited'];
+            }
         }
 
         return $rules;

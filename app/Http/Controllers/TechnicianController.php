@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class TechnicianController extends Controller
@@ -27,6 +28,7 @@ class TechnicianController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate($this->rules());
+        $this->validateTechnicianUser($data['user_id'] ?? null);
         $data['employee_code'] = ($data['employee_code'] ?? null) ?: $this->generateCode();
         $data['specialization'] = $data['expertise'] ?? null;
 
@@ -50,6 +52,7 @@ class TechnicianController extends Controller
     public function update(Request $request, Technician $technician): RedirectResponse
     {
         $data = $request->validate($this->rules($technician));
+        $this->validateTechnicianUser($data['user_id'] ?? null);
         $data['employee_code'] = $data['employee_code'] ?: $technician->employee_code ?: $this->generateCode();
         $data['specialization'] = $data['expertise'] ?? null;
         $technician->update($data);
@@ -59,6 +62,12 @@ class TechnicianController extends Controller
 
     public function destroy(Technician $technician): RedirectResponse
     {
+        if ($technician->workOrders()->whereIn('status', ['open', 'assigned', 'in_progress'])->exists()) {
+            throw ValidationException::withMessages([
+                'technician' => 'Teknisi masih memiliki work order aktif. Selesaikan atau alihkan tugas sebelum mengarsipkan.',
+            ]);
+        }
+
         $technician->delete();
 
         return redirect()->route('technicians.index')->with('success', 'Teknisi berhasil diarsipkan.');
@@ -83,6 +92,20 @@ class TechnicianController extends Controller
                 ->orderBy('name')
                 ->get(),
         ];
+    }
+
+    private function validateTechnicianUser(?int $userId): void
+    {
+        if (
+            $userId
+            && ! User::whereKey($userId)
+                ->whereHas('role', fn ($query) => $query->where('slug', 'technician'))
+                ->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'user_id' => 'Akun yang dipilih harus memiliki role Technician.',
+            ]);
+        }
     }
 
     private function generateCode(): string

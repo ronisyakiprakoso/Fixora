@@ -44,7 +44,6 @@
     </form>
 
     <div class="mt-7 border-t border-border pt-5 text-center text-sm text-text-2">
-        Belum memiliki akun?
-        <a href="{{ route('register') }}" class="ml-1 font-semibold text-primary-ink hover:underline">Buat akun</a>
+        Belum memiliki akun? Hubungi Administrator untuk dibuatkan akun FIXORA.
     </div>
 </x-guest-layout>

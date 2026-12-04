@@ -158,6 +158,192 @@ class DomainCrudTest extends TestCase
         ]);
     }
 
+    public function test_technician_profile_requires_a_technician_user_role(): void
+    {
+        $manager = $this->userWithRole('facility-manager');
+        $employee = $this->userWithRole('employee');
+
+        $this->actingAs($manager)
+            ->post(route('technicians.store'), [
+                'user_id' => $employee->id,
+                'name' => 'Misassigned User',
+                'expertise' => 'HVAC',
+                'employment_status' => 'active',
+            ])
+            ->assertSessionHasErrors('user_id');
+
+        $this->assertDatabaseCount('technicians', 0);
+    }
+
+    public function test_technician_role_cannot_be_removed_while_work_is_active(): void
+    {
+        $location = $this->createLocation();
+        $admin = $this->userWithRole('admin');
+        $employee = $this->userWithRole('employee');
+        $technicianUser = $this->userWithRole('technician');
+        $technician = Technician::create([
+            'user_id' => $technicianUser->id,
+            'name' => 'Assigned Technician',
+            'employment_status' => 'active',
+        ]);
+        $maintenanceRequest = MaintenanceRequest::create([
+            'request_code' => 'REQ-ROLE-001',
+            'location_id' => $location->id,
+            'reported_by' => $employee->id,
+            'title' => 'Repair light',
+            'description' => 'The light is not working.',
+            'priority' => 'medium',
+            'status' => 'approved',
+        ]);
+        WorkOrder::create([
+            'work_order_code' => 'WO-ROLE-001',
+            'maintenance_request_id' => $maintenanceRequest->id,
+            'technician_id' => $technician->id,
+            'created_by' => $admin->id,
+            'title' => $maintenanceRequest->title,
+            'status' => 'assigned',
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('user-roles.update', $technicianUser), [
+                'role_id' => Role::where('slug', 'employee')->value('id'),
+            ])
+            ->assertSessionHasErrors('role_id');
+
+        $this->assertSame('technician', $technicianUser->fresh()->role->slug);
+    }
+
+    public function test_only_active_technicians_can_be_assigned_and_active_work_cannot_be_archived(): void
+    {
+        $location = $this->createLocation();
+        $employee = $this->userWithRole('employee');
+        $manager = $this->userWithRole('facility-manager');
+        $maintenanceRequest = MaintenanceRequest::create([
+            'request_code' => 'REQ-TECH-001',
+            'location_id' => $location->id,
+            'reported_by' => $employee->id,
+            'title' => 'Repair light',
+            'description' => 'The light is not working.',
+            'priority' => 'medium',
+            'status' => 'pending',
+        ]);
+        $inactiveTechnician = Technician::create([
+            'name' => 'Inactive Technician',
+            'employment_status' => 'inactive',
+        ]);
+
+        $this->actingAs($manager)
+            ->from(route('work-orders.create'))
+            ->post(route('work-orders.store'), [
+                'maintenance_request_id' => $maintenanceRequest->id,
+                'technician_id' => $inactiveTechnician->id,
+                'status' => 'assigned',
+            ])
+            ->assertSessionHasErrors('technician_id');
+
+        $technicianUser = $this->userWithRole('technician');
+        $technician = Technician::create([
+            'user_id' => $technicianUser->id,
+            'name' => 'Active Technician',
+            'employment_status' => 'active',
+        ]);
+
+        $this->post(route('work-orders.store'), [
+            'maintenance_request_id' => $maintenanceRequest->id,
+            'technician_id' => $technician->id,
+            'status' => 'assigned',
+        ])->assertRedirect();
+
+        $workOrder = WorkOrder::firstOrFail();
+
+        $this->from(route('technicians.index'))
+            ->delete(route('technicians.destroy', $technician))
+            ->assertRedirect(route('technicians.index'))
+            ->assertSessionHasErrors('technician');
+
+        $this->assertNull($technician->fresh()->deleted_at);
+
+        $technician->delete();
+
+        $this->actingAs($technicianUser)
+            ->get(route('work-orders.index'))
+            ->assertOk()
+            ->assertSee($workOrder->work_order_code);
+    }
+
+    public function test_work_order_cancellation_requires_a_reason_and_controls_request_status(): void
+    {
+        $location = $this->createLocation();
+        $employee = $this->userWithRole('employee');
+        $manager = $this->userWithRole('facility-manager');
+        $technicianUser = $this->userWithRole('technician');
+        $technician = Technician::create([
+            'user_id' => $technicianUser->id,
+            'name' => 'Cancellation Test Technician',
+            'employment_status' => 'active',
+        ]);
+        $maintenanceRequest = MaintenanceRequest::create([
+            'request_code' => 'REQ-CANCEL-001',
+            'location_id' => $location->id,
+            'reported_by' => $employee->id,
+            'title' => 'Repair door',
+            'description' => 'The door will not close.',
+            'priority' => 'high',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($manager)
+            ->post(route('work-orders.store'), [
+                'maintenance_request_id' => $maintenanceRequest->id,
+                'technician_id' => $technician->id,
+                'status' => 'assigned',
+            ])
+            ->assertRedirect();
+
+        $workOrder = WorkOrder::firstOrFail();
+
+        $this->actingAs($manager)
+            ->get(route('maintenance-requests.edit', $maintenanceRequest))
+            ->assertOk()
+            ->assertSee('Status permintaan mengikuti progres work order')
+            ->assertDontSee('name="status"', false);
+
+        $this->put(route('maintenance-requests.update', $maintenanceRequest), [
+            'location_id' => $location->id,
+            'title' => $maintenanceRequest->title,
+            'description' => $maintenanceRequest->description,
+            'priority' => $maintenanceRequest->priority,
+            'status' => 'completed',
+        ])->assertSessionHasErrors('status');
+
+        $this->assertSame('approved', $maintenanceRequest->fresh()->status);
+
+        $this->from(route('work-orders.edit', $workOrder))
+            ->put(route('work-orders.update', $workOrder), [
+                'status' => 'cancelled',
+                'technician_id' => $technician->id,
+                'actual_cost' => 0,
+                'completion_notes' => '',
+            ])
+            ->assertRedirect(route('work-orders.edit', $workOrder))
+            ->assertSessionHasErrors('cancellation_reason');
+
+        $this->put(route('work-orders.update', $workOrder), [
+            'status' => 'cancelled',
+            'technician_id' => $technician->id,
+            'actual_cost' => 0,
+            'completion_notes' => '',
+            'cancellation_reason' => 'Permintaan dibatalkan oleh pengelola.',
+        ])->assertRedirect(route('work-orders.show', $workOrder));
+
+        $this->assertSame('cancelled', $workOrder->fresh()->status);
+        $this->assertSame('rejected', $maintenanceRequest->fresh()->status);
+        $this->assertSame(
+            'Permintaan dibatalkan oleh pengelola.',
+            $maintenanceRequest->fresh()->rejection_reason,
+        );
+    }
+
     public function test_employee_request_can_be_converted_to_work_order_and_logged(): void
     {
         $location = $this->createLocation();

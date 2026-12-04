@@ -29,7 +29,7 @@ Jangan jalankan `php artisan migrate:fresh` pada database yang datanya ingin dip
 
 ## Akses dan role
 
-Pengguna baru terdaftar sebagai Employee dan dapat mengajukan permintaan perbaikan. Pengelolaan gedung, lokasi, aset, teknisi, work order, dan suku cadang dibatasi untuk Administrator/Facility Manager; teknisi dapat melihat dan memperbarui work order yang ditugaskan kepadanya. Untuk akun pengelola awal, berikan role melalui data `roles` setelah akun dibuat.
+Pendaftaran publik dinonaktifkan. Administrator membuat akun dan memilih role melalui menu Pengelolaan User. Employee dapat mengajukan permintaan perbaikan; pengelolaan gedung, lokasi, aset, teknisi, work order, dan suku cadang dibatasi untuk Administrator/Facility Manager; teknisi dapat melihat dan memperbarui work order yang ditugaskan kepadanya.
 
 Pada environment `local` atau `testing`, `php artisan db:seed` juga membuat akun demo dan data contoh agar pilihan lokasi/aset serta halaman Workspace dan Manajemen terisi. Data contoh memakai kode `DEMO-` dan seeder dapat dijalankan ulang tanpa menggandakan record. Akun demo:
 
@@ -41,6 +41,25 @@ Pada environment `local` atau `testing`, `php artisan db:seed` juga membuat akun
 | Employee | `employee@fixora.test` |
 
 Password seluruh akun demo: `FixoraDemo2026!`. Untuk berganti role, logout lalu login menggunakan email akun demo role yang ingin dicoba. Akun demo hanya dibuat di `local`/`testing`; jangan gunakan kredensial ini di production.
+
+## Deploy ke EthioDeploy
+
+1. Tambahkan database MySQL di EthioDeploy dan atur environment aplikasi:
+
+   - `APP_ENV=production`
+   - `APP_DEBUG=false`
+   - `APP_KEY` dengan key Laravel yang dibuat satu kali dan disimpan sebagai secret
+   - `APP_URL` dengan URL HTTPS aplikasi
+   - `DB_CONNECTION=mysql`
+   - `DATABASE_URL` dengan URL koneksi dari addon database
+   - `SESSION_SECURE_COOKIE=true`
+   - Variabel SMTP (`MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, dan `MAIL_FROM_ADDRESS`) agar email dapat dikirim
+
+2. Gunakan perintah start `php artisan migrate --force && ethiodeploy-start`. Jalankan `php artisan db:seed --force` satu kali untuk membuat role dan kategori awal.
+3. Buat Administrator pertama melalui shell/console aplikasi dengan `php artisan fixora:create-admin`. Password dimasukkan melalui prompt tersembunyi dan perintah menolak membuat Administrator kedua.
+4. Jangan menyalin `.env` lokal atau menjalankan seeder data demo di production. Pastikan migrasi berhasil dan lakukan smoke test login, pembuatan user, serta alur work order setelah deploy.
+
+EthioDeploy menyediakan database melalui `DATABASE_URL`; konfigurasi database FIXORA menggunakan nilai itu sebagai fallback bila `DB_URL` tidak ditetapkan.
 
 ## Frontend
 

@@ -59,6 +59,17 @@ class WorkOrderController extends Controller
             'description' => ['nullable', 'string'],
         ]);
 
+        if (
+            ! empty($data['technician_id'])
+            && ! Technician::whereKey($data['technician_id'])
+                ->where('employment_status', 'active')
+                ->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'technician_id' => 'Work order hanya dapat diberikan kepada teknisi aktif.',
+            ]);
+        }
+
         if ($data['status'] === 'assigned' && empty($data['technician_id'])) {
             throw ValidationException::withMessages([
                 'technician_id' => 'Pilih teknisi untuk work order berstatus ditugaskan.',
@@ -112,7 +123,19 @@ class WorkOrderController extends Controller
 
         return view('work-orders.edit', [
             'workOrder' => $workOrder,
-            'technicians' => Technician::where('employment_status', 'active')->orderBy('name')->get(),
+            'technicians' => Technician::withTrashed()
+                ->where(function ($query) use ($workOrder): void {
+                    $query->where(function ($query): void {
+                        $query->where('employment_status', 'active')
+                            ->whereNull('deleted_at');
+                    });
+
+                    if ($workOrder->technician_id) {
+                        $query->orWhere('id', $workOrder->technician_id);
+                    }
+                })
+                ->orderBy('name')
+                ->get(),
             'canManage' => $this->isManager(),
             'statusOptions' => $this->statusOptions($workOrder),
         ]);
@@ -130,14 +153,35 @@ class WorkOrderController extends Controller
             'estimated_cost' => [$this->isManager() ? 'nullable' : 'prohibited', 'nullable', 'numeric', 'min:0'],
             'actual_cost' => ['nullable', 'numeric', 'min:0'],
             'completion_notes' => ['nullable', 'string'],
+            'cancellation_reason' => [
+                $this->isManager() ? 'nullable' : 'prohibited',
+                'required_if:status,cancelled',
+                'string',
+                'max:2000',
+            ],
             'description' => [$this->isManager() ? 'nullable' : 'prohibited', 'nullable', 'string'],
         ]);
 
         $oldStatus = $workOrder->status;
         $newStatus = $data['status'];
+        $cancellationReason = $data['cancellation_reason'] ?? null;
+        unset($data['cancellation_reason']);
         $technicianId = array_key_exists('technician_id', $data)
             ? $data['technician_id']
             : $workOrder->technician_id;
+
+        if (
+            $this->isManager()
+            && ! empty($data['technician_id'])
+            && (int) $data['technician_id'] !== (int) $workOrder->technician_id
+            && ! Technician::whereKey($data['technician_id'])
+                ->where('employment_status', 'active')
+                ->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'technician_id' => 'Work order hanya dapat diberikan kepada teknisi aktif.',
+            ]);
+        }
 
         if ($this->isManager() && $newStatus === 'open' && ! empty($technicianId)) {
             $data['status'] = 'assigned';
@@ -165,7 +209,7 @@ class WorkOrderController extends Controller
             unset($data['technician_id'], $data['scheduled_start_at'], $data['estimated_cost'], $data['description']);
         }
 
-        DB::transaction(function () use ($workOrder, $data, $oldStatus, $newStatus): void {
+        DB::transaction(function () use ($workOrder, $data, $oldStatus, $newStatus, $cancellationReason): void {
             $workOrder->update($data);
 
             if ($oldStatus !== $newStatus) {
@@ -195,6 +239,12 @@ class WorkOrderController extends Controller
                     'description' => "Work order {$workOrder->work_order_code} changed to {$newStatus}.",
                     'ip_address' => request()->ip(),
                     'user_agent' => request()->userAgent(),
+                ]);
+            }
+
+            if ($newStatus === 'cancelled') {
+                $workOrder->maintenanceRequest()->update([
+                    'rejection_reason' => $cancellationReason,
                 ]);
             }
         });

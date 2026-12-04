@@ -50,7 +50,7 @@ class WorkOrder extends Model
 
     public function technician(): BelongsTo
     {
-        return $this->belongsTo(Technician::class);
+        return $this->belongsTo(Technician::class)->withTrashed();
     }
 
     public function creator(): BelongsTo

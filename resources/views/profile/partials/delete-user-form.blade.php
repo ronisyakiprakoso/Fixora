@@ -1,7 +1,7 @@
 <section>
     <header>
         <h2 class="text-lg font-semibold text-text">{{ __('Hapus akun') }}</h2>
-        <p class="mt-1 text-sm text-text-2">{{ __('Menghapus akun akan menghapus seluruh data dan sumber daya secara permanen.') }}</p>
+        <p class="mt-1 text-sm text-text-2">{{ __('Akun yang masih memiliki riwayat operasional tidak dapat dihapus.') }}</p>
     </header>
 
     <form method="post" action="{{ route('profile.destroy') }}" class="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end" onsubmit="return confirm('Hapus akun FIXORA Anda secara permanen?')">

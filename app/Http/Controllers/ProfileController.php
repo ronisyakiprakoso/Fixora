@@ -7,6 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -47,6 +48,19 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+
+        if (
+            $user->maintenanceRequests()->withTrashed()->exists()
+            || $user->createdWorkOrders()->withTrashed()->exists()
+            || $user->maintenanceSchedules()->withTrashed()->exists()
+            || $user->technician()->withTrashed()
+                ->whereHas('workOrders', fn ($query) => $query->whereIn('status', ['open', 'assigned', 'in_progress']))
+                ->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'password' => 'Akun masih memiliki riwayat operasional atau tugas aktif dan tidak dapat dihapus.',
+            ])->errorBag('userDeletion');
+        }
 
         Auth::logout();
 

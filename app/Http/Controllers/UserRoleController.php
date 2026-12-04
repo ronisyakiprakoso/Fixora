@@ -58,7 +58,21 @@ class UserRoleController extends Controller
             ]);
         }
 
-        $user->update(['role_id' => (int) $data['role_id']]);
+        $targetRole = Role::query()->findOrFail((int) $data['role_id']);
+
+        if (
+            $user->role?->slug === 'technician'
+            && $targetRole->slug !== 'technician'
+            && $user->technician()->withTrashed()
+                ->whereHas('workOrders', fn ($query) => $query->whereIn('status', ['open', 'assigned', 'in_progress']))
+                ->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'role_id' => 'Role Technician tidak dapat diubah selama masih ada work order aktif yang ditugaskan.',
+            ]);
+        }
+
+        $user->update(['role_id' => $targetRole->id]);
 
         return redirect()->route('user-roles.index')->with('success', 'Role pengguna berhasil diperbarui.');
     }

@@ -25,7 +25,6 @@
                     <a href="{{ route('dashboard') }}" class="btn-primary">Buka dashboard</a>
                 @else
                     <a href="{{ route('login') }}" class="btn-quiet">Masuk</a>
-                    <a href="{{ route('register') }}" class="btn-primary">Daftar</a>
                 @endauth
             </nav>
         </div>
@@ -47,8 +46,7 @@
                 @auth
                     <a href="{{ route('dashboard') }}" class="btn-primary">Buka dashboard <i data-lucide="arrow-up-right" class="h-4 w-4" aria-hidden="true"></i></a>
                 @else
-                    <a href="{{ route('register') }}" class="btn-primary">Mulai menggunakan <i data-lucide="arrow-up-right" class="h-4 w-4" aria-hidden="true"></i></a>
-                    <a href="{{ route('login') }}" class="btn-secondary">Masuk</a>
+                    <a href="{{ route('login') }}" class="btn-primary">Masuk ke sistem <i data-lucide="arrow-up-right" class="h-4 w-4" aria-hidden="true"></i></a>
                 @endauth
             </div>
         </section>

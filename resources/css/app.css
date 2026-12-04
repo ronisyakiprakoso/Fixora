@@ -1,0 +1,202 @@
+@import "tailwindcss";
+
+@source "../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php";
+@source "../../storage/framework/views/*.php";
+@source "../views/**/*.blade.php";
+
+:root {
+    color-scheme: light;
+
+    --bg: #FAF8F5;
+    --surface: #FFFFFF;
+    --surface-sunken: #F3EFE9;
+    --border: #E7E2DA;
+    --border-strong: #CFC8BD;
+    --text: #1C1917;
+    --text-2: #57534E;
+    --text-3: #6B655F;
+
+    --primary: #C2410C;
+    --primary-hover: #9A3412;
+    --primary-soft: #FDECE0;
+    --primary-ink: #9A3412;
+    --activity-line: var(--primary);
+    --activity-area: color-mix(in srgb, var(--primary) 12%, transparent);
+
+    --success: #15803D;
+    --success-bg: #DCFCE7;
+    --warning: #A16207;
+    --warning-bg: #FEF3C7;
+    --danger: #B91C1C;
+    --danger-bg: #FEE2E2;
+    --info: #1D4ED8;
+    --info-bg: #DBEAFE;
+    --neutral-status: #44403C;
+    --neutral-status-bg: #E7E5E4;
+
+    --font-display: "Space Grotesk", system-ui, sans-serif;
+    --font-body: "IBM Plex Sans", system-ui, sans-serif;
+    --font-data: "JetBrains Mono", ui-monospace, monospace;
+
+    --sidebar-width: 232px;
+    --shadow-overlay: 0 8px 24px rgba(28, 25, 23, .12);
+}
+
+@theme {
+    --font-sans: var(--font-body);
+    --font-heading: var(--font-display);
+    --font-mono: var(--font-data);
+
+    --color-bg: var(--bg);
+    --color-surface: var(--surface);
+    --color-sunken: var(--surface-sunken);
+    --color-border: var(--border);
+    --color-border-strong: var(--border-strong);
+    --color-text: var(--text);
+    --color-text-2: var(--text-2);
+    --color-text-3: var(--text-3);
+    --color-primary: var(--primary);
+    --color-primary-hover: var(--primary-hover);
+    --color-primary-soft: var(--primary-soft);
+    --color-primary-ink: var(--primary-ink);
+    --color-success: var(--success);
+    --color-success-bg: var(--success-bg);
+    --color-warning: var(--warning);
+    --color-warning-bg: var(--warning-bg);
+    --color-danger: var(--danger);
+    --color-danger-bg: var(--danger-bg);
+    --color-info: var(--info);
+    --color-info-bg: var(--info-bg);
+    --color-neutral-status: var(--neutral-status);
+    --color-neutral-status-bg: var(--neutral-status-bg);
+
+    --color-slate-50: var(--bg);
+    --color-slate-100: var(--surface-sunken);
+    --color-slate-200: var(--border);
+    --color-slate-300: var(--border-strong);
+    --color-slate-400: var(--text-3);
+    --color-slate-500: var(--text-2);
+    --color-slate-600: var(--text-2);
+    --color-slate-700: var(--text);
+    --color-slate-800: var(--text);
+    --color-slate-900: var(--text);
+    --color-slate-950: var(--text);
+
+    --color-gray-50: var(--bg);
+    --color-gray-100: var(--surface-sunken);
+    --color-gray-200: var(--border);
+    --color-gray-300: var(--border-strong);
+    --color-gray-400: var(--text-3);
+    --color-gray-500: var(--text-2);
+    --color-gray-600: var(--text-2);
+    --color-gray-700: var(--text);
+    --color-gray-800: var(--text);
+    --color-gray-900: var(--text);
+
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 8px;
+    --radius-2xl: 12px;
+    --radius-3xl: 12px;
+    --shadow-sm: none;
+    --shadow-md: none;
+    --shadow-lg: none;
+    --shadow-xl: none;
+    --shadow-2xl: none;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-feature-settings: "cv11", "ss01";
+    font-size: 15px;
+    line-height: 1.47;
+}
+
+h1,
+h2,
+h3,
+h4 {
+    font-family: var(--font-display);
+}
+
+.font-data,
+code,
+kbd,
+samp {
+    font-family: var(--font-data);
+    font-variant-numeric: tabular-nums;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+select {
+    @apply h-10 rounded-sm border border-border-strong bg-surface px-3 text-sm text-text shadow-none transition-colors placeholder:text-text-3 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20;
+}
+
+textarea {
+    @apply min-h-24 rounded-sm border border-border-strong bg-surface px-3 py-2 text-sm text-text shadow-none transition-colors placeholder:text-text-3 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+    @apply rounded-sm border-border-strong text-primary focus:ring-primary;
+}
+
+label {
+    @apply mb-1.5 block text-sm font-medium text-text-2;
+}
+
+table {
+    @apply min-w-full divide-y divide-border;
+}
+
+thead {
+    background: var(--surface-sunken);
+}
+
+tbody tr {
+    min-height: 44px;
+    border-color: var(--border);
+}
+
+th {
+    @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-text-3;
+    letter-spacing: .06em;
+}
+
+td {
+    @apply px-4 py-3 text-sm text-text-2;
+}
+
+td a[aria-label],
+td button[aria-label] {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@layer components {
+    .btn-primary {
+        @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-45;
+    }
+
+    .btn-secondary {
+        @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-text transition-colors hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-45;
+    }
+
+    .btn-quiet {
+        @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-text-2 transition-colors hover:bg-sunken hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-45;
+    }
+
+    .surface-panel {
+        @apply rounded-lg border border-border bg-surface;
+    }
+
+    .status-badge {
+        @apply inline-flex h-6 items-center gap-1.5 rounded-sm px-2 text-xs font-semibold;
+    }
+}

@@ -1,0 +1,307 @@
+@extends('layouts.app')
+
+@php
+    $firstName = explode(' ', auth()->user()->name)[0];
+@endphp
+@section('title', 'Dasbor')
+@section('page-description', 'Selamat datang, '.$firstName)
+
+@section('header-action')
+    <a href="{{ route('maintenance-requests.create') }}" class="btn-primary">
+        <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+        <span class="hidden sm:inline">Buat permintaan</span>
+        <span class="sm:hidden">Buat</span>
+    </a>
+@endsection
+
+@section('content')
+    <section class="surface-panel overflow-hidden" aria-labelledby="attention-title">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
+            <div>
+                <h2 id="attention-title" class="font-heading text-xl font-semibold text-text">Perlu tindakan</h2>
+                <p class="mt-1 text-sm text-text-2">Pekerjaan yang sebaiknya ditangani berikutnya.</p>
+            </div>
+            <a href="{{ route('maintenance-requests.index') }}" class="btn-quiet">
+                Lihat permintaan <span aria-hidden="true">→</span>
+            </a>
+        </div>
+
+        @if ($attentionItems->isNotEmpty())
+            <ul class="divide-y divide-border">
+                @foreach ($attentionItems as $item)
+                    <li class="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:px-6">
+                        <x-status-badge :status="$item['badge']" :type="$item['badge_type']" />
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-sm font-semibold text-text">{{ $item['title'] }}</p>
+                            <p class="mt-0.5 truncate text-sm text-text-2">{{ $item['context'] ?: 'Informasi aset tidak tersedia' }}</p>
+                        </div>
+                        <p class="text-xs text-text-3 sm:w-32 sm:text-right">{{ $item['date'] }}</p>
+                        <a href="{{ $item['url'] }}" class="btn-secondary w-full sm:w-auto">
+                            {{ $item['action'] }} <span aria-hidden="true">→</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        @else
+            <div class="flex flex-col items-start gap-3 px-5 py-6 sm:flex-row sm:items-center sm:px-6">
+                <span class="flex h-9 w-9 items-center justify-center rounded-full bg-success-bg text-success">
+                    <i data-lucide="circle-check" class="h-5 w-5" aria-hidden="true"></i>
+                </span>
+                <div class="flex-1">
+                    <p class="text-sm font-semibold text-text">Tidak ada yang menunggu.</p>
+                    <p class="mt-0.5 text-sm text-text-2">Semua permintaan yang perlu ditangani sudah ditinjau.</p>
+                </div>
+                @if ($isManager || $role === 'technician')
+                    <a href="{{ route('work-orders.index') }}" class="btn-quiet">Lihat Work Order <span aria-hidden="true">→</span></a>
+                @else
+                    <a href="{{ route('maintenance-requests.index') }}" class="btn-quiet">Lihat permintaan <span aria-hidden="true">→</span></a>
+                @endif
+            </div>
+        @endif
+    </section>
+
+    <section class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan operasional">
+        @foreach ($stats as $stat)
+            @php
+                $variantClass = match ($stat['variant']) {
+                    'attention' => 'border-l-[3px] border-l-warning',
+                    'quiet' => 'p-4',
+                    default => '',
+                };
+                $valueClass = $stat['variant'] === 'quiet' ? 'text-3xl' : 'text-4xl';
+            @endphp
+            @if (! empty($stat['url']))
+                <a href="{{ $stat['url'] }}" class="surface-panel group block p-5 transition-colors hover:bg-sunken {{ $variantClass }}">
+            @else
+                <article class="surface-panel p-5 {{ $variantClass }}">
+            @endif
+                <div class="flex items-start justify-between gap-3">
+                    <p class="text-sm font-medium text-text-2">{{ $stat['label'] }}</p>
+                    <i data-lucide="{{ $stat['icon'] }}" class="h-[18px] w-[18px] shrink-0 text-text-3" aria-hidden="true"></i>
+                </div>
+                <p class="font-data {{ $valueClass }} mt-3 leading-none tracking-tight text-text">{{ number_format($stat['value'], 0, ',', '.') }}</p>
+                <div class="mt-2 flex items-center justify-between gap-2">
+                    <p class="text-xs text-text-3">{{ $stat['hint'] }}</p>
+                    @if (isset($stat['action']))
+                        <span class="text-xs font-semibold text-primary-ink">{{ $stat['action'] }} <span aria-hidden="true">→</span></span>
+                    @endif
+                </div>
+            @if (! empty($stat['url']))
+                </a>
+            @else
+                </article>
+            @endif
+        @endforeach
+    </section>
+
+    <section class="mt-6 grid gap-4 xl:grid-cols-5" aria-label="Aktivitas dan kondisi fasilitas">
+        <article class="surface-panel p-5 sm:p-6 xl:col-span-3">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <h2 class="font-heading text-lg font-semibold text-text">Aktivitas permintaan</h2>
+                    <p class="mt-1 text-sm text-text-2">Laporan perbaikan dalam 30 hari terakhir.</p>
+                </div>
+                <span class="font-data text-xs text-text-3">30 HARI</span>
+            </div>
+            @if ($maintenanceChart['total'] === 0)
+                <div class="mt-5 flex min-h-44 items-center justify-center border-t border-border text-center">
+                    <div>
+                        <p class="font-data text-4xl text-text">0</p>
+                        <p class="mt-2 text-sm text-text-2">Belum ada permintaan dalam periode ini.</p>
+                    </div>
+                </div>
+            @elseif ($maintenanceChart['total'] < 10)
+                <div class="mt-5 grid min-h-44 grid-cols-[auto_minmax(0,1fr)] items-center gap-4 border-t border-border pt-5">
+                    <div>
+                        <p class="font-data text-4xl leading-none text-text">{{ number_format($maintenanceChart['total'], 0, ',', '.') }}</p>
+                        <p class="mt-2 text-sm text-text-2">permintaan masuk</p>
+                        <p class="mt-1 text-xs text-text-3">dalam 30 hari terakhir</p>
+                    </div>
+                    <div class="h-32 min-w-0">
+                        <canvas
+                            data-maintenance-chart
+                            data-compact-chart
+                            data-labels="{{ json_encode($maintenanceChart['labels']) }}"
+                            data-values="{{ json_encode($maintenanceChart['values']) }}"
+                            aria-label="Grafik permintaan harian dengan tanggal"
+                        ></canvas>
+                    </div>
+                </div>
+            @else
+                <div class="mt-5 h-56 border-t border-border pt-4">
+                    <canvas
+                        data-maintenance-chart
+                        data-labels="{{ json_encode($maintenanceChart['labels']) }}"
+                        data-values="{{ json_encode($maintenanceChart['values']) }}"
+                        aria-label="Grafik jumlah permintaan harian"
+                    ></canvas>
+                </div>
+            @endif
+        </article>
+
+        <article class="surface-panel p-5 sm:p-6 xl:col-span-2">
+            <div>
+                <h2 class="font-heading text-lg font-semibold text-text">Kondisi aset</h2>
+                <p class="mt-1 text-sm text-text-2">Ringkasan kondisi seluruh aset terdaftar.</p>
+            </div>
+            @if ($conditionChart['total'] === 0)
+                <div class="flex min-h-56 items-center justify-center text-center text-sm text-text-3">Belum ada data kondisi aset.</div>
+            @else
+                <div class="relative mx-auto mt-3 h-60 max-w-sm">
+                    <canvas
+                        data-condition-chart
+                        data-labels="{{ json_encode($conditionChart['labels']) }}"
+                        data-values="{{ json_encode($conditionChart['values']) }}"
+                        aria-label="Grafik kondisi {{ $conditionChart['total'] }} aset"
+                    ></canvas>
+                    <div class="pointer-events-none absolute inset-x-0 top-[30%] flex flex-col items-center">
+                        <span class="font-data text-2xl font-medium text-text">{{ number_format($conditionChart['total'], 0, ',', '.') }}</span>
+                        <span class="text-xs text-text-3">aset</span>
+                    </div>
+                </div>
+            @endif
+        </article>
+    </section>
+
+    <section class="surface-panel mt-6 overflow-hidden" aria-labelledby="recent-requests-title">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
+            <div>
+                <h2 id="recent-requests-title" class="font-heading text-lg font-semibold text-text">Aktivitas permintaan</h2>
+                <p class="mt-1 text-sm text-text-2">Laporan perbaikan terbaru.</p>
+            </div>
+            <a href="{{ route('maintenance-requests.index') }}" class="btn-quiet">Lihat semua <span aria-hidden="true">→</span></a>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Kode / tanggal</th>
+                        <th>Permintaan</th>
+                        <th>Aset / lokasi</th>
+                        @if ($isManager)
+                            <th>Pelapor</th>
+                        @endif
+                        <th>Prioritas</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                    @forelse ($recentRequests as $request)
+                        <tr class="transition-colors hover:bg-sunken">
+                            <td>
+                                <a href="{{ route('maintenance-requests.show', $request) }}" class="font-data text-xs font-medium text-primary-ink hover:underline">{{ $request->request_code }}</a>
+                                <span class="mt-1 block font-data text-xs text-text-3">{{ $request->created_at?->locale('id')->translatedFormat('d M Y') }}</span>
+                            </td>
+                            <td class="max-w-xs">
+                                <span class="block truncate font-medium text-text">{{ $request->title }}</span>
+                                @if ($isManager)
+                                    <span class="mt-1 block truncate text-xs text-text-3">{{ $request->reporter?->name }}</span>
+                                @endif
+                            </td>
+                            <td>
+                                <span class="block">{{ $request->asset?->name ?? 'Tidak terkait aset' }}</span>
+                                <span class="mt-1 block text-xs text-text-3">{{ $request->location?->name }}</span>
+                            </td>
+                            @if ($isManager)
+                                <td>{{ $request->reporter?->name ?? '—' }}</td>
+                            @endif
+                            <td><x-status-badge :status="$request->priority" type="priority" /></td>
+                            <td><x-status-badge :status="$request->status" /></td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="{{ $isManager ? 6 : 5 }}" class="px-6 py-10 text-center">
+                                <p class="text-sm font-medium text-text">Belum ada permintaan perbaikan.</p>
+                                <p class="mt-1 text-sm text-text-3">Permintaan yang Anda kirim akan tampil di sini.</p>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    @if ($isManager || $role === 'technician')
+        <section class="mt-6 grid gap-4 xl:grid-cols-3" aria-label="Pemeliharaan dan persediaan">
+            <article class="surface-panel p-5">
+                <div class="flex items-start justify-between gap-3 border-b border-border pb-3">
+                    <div>
+                        <h2 class="font-heading text-base font-semibold text-text">Jadwal pemeliharaan</h2>
+                        <p class="mt-1 text-sm text-text-2">Jatuh tempo dalam 30 hari.</p>
+                    </div>
+                    <i data-lucide="calendar-clock" class="h-[18px] w-[18px] text-text-3" aria-hidden="true"></i>
+                </div>
+                <ul class="divide-y divide-border">
+                    @forelse ($schedules as $schedule)
+                        <li class="flex items-start justify-between gap-3 py-3">
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-medium text-text">{{ $schedule->title }}</p>
+                                <p class="mt-1 truncate text-xs text-text-3">{{ $schedule->asset?->name }}</p>
+                            </div>
+                            <time class="shrink-0 font-data text-xs text-text-2">{{ $schedule->next_due_date?->locale('id')->translatedFormat('d M') }}</time>
+                        </li>
+                    @empty
+                        <li class="py-5 text-sm text-text-3">Tidak ada jadwal mendatang.</li>
+                    @endforelse
+                </ul>
+            </article>
+
+            @if ($isManager)
+                <article class="surface-panel p-5">
+                    <div class="flex items-start justify-between gap-3 border-b border-border pb-3">
+                        <div>
+                            <h2 class="font-heading text-base font-semibold text-text">Stok perlu diperiksa</h2>
+                            <p class="mt-1 text-sm text-text-2">Suku cadang di batas minimum.</p>
+                        </div>
+                        <i data-lucide="boxes" class="h-[18px] w-[18px] text-text-3" aria-hidden="true"></i>
+                    </div>
+                    <ul class="divide-y divide-border">
+                        @forelse ($lowStockParts as $part)
+                            <li class="flex items-center justify-between gap-3 py-3">
+                                <div class="min-w-0">
+                                    <p class="truncate text-sm font-medium text-text">{{ $part->name }}</p>
+                                    <p class="mt-1 font-data text-xs text-text-3">{{ $part->part_code }}</p>
+                                </div>
+                                <span class="shrink-0 text-right">
+                                    <span class="block font-data text-sm font-medium text-warning">{{ number_format($part->stock_quantity, 0, ',', '.') }} {{ $part->unit }}</span>
+                                    <span class="block text-xs text-text-3">min. {{ number_format($part->minimum_stock, 0, ',', '.') }}</span>
+                                </span>
+                            </li>
+                        @empty
+                            <li class="py-5 text-sm text-text-3">Tidak ada stok yang mencapai batas minimum.</li>
+                        @endforelse
+                    </ul>
+                </article>
+
+                <article class="surface-panel p-5">
+                    <div class="flex items-start justify-between gap-3 border-b border-border pb-3">
+                        <div>
+                            <h2 class="font-heading text-base font-semibold text-text">Beban teknisi</h2>
+                            <p class="mt-1 text-sm text-text-2">Work Order yang masih aktif.</p>
+                        </div>
+                        <i data-lucide="users-round" class="h-[18px] w-[18px] text-text-3" aria-hidden="true"></i>
+                    </div>
+                    @php
+                        $maxWorkload = max($technicianWorkload->max('active_work_orders_count') ?? 0, 1);
+                    @endphp
+                    <ul class="divide-y divide-border">
+                        @forelse ($technicianWorkload as $technician)
+                            <li class="py-3">
+                                <div class="flex items-center justify-between gap-3">
+                                    <span class="truncate text-sm font-medium text-text">{{ $technician->name ?: $technician->user?->name }}</span>
+                                    <span class="font-data text-xs text-text-2">{{ $technician->active_work_orders_count }}</span>
+                                </div>
+                                <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label="Beban kerja {{ $technician->name }}" aria-valuemin="0" aria-valuemax="{{ $maxWorkload }}" aria-valuenow="{{ $technician->active_work_orders_count }}">
+                                    <div class="h-full rounded-full bg-text" style="width: {{ min(100, $technician->active_work_orders_count / $maxWorkload * 100) }}%"></div>
+                                </div>
+                            </li>
+                        @empty
+                            <li class="py-5 text-sm text-text-3">Belum ada teknisi aktif.</li>
+                        @endforelse
+                    </ul>
+                </article>
+            @endif
+        </section>
+    @endif
+@endsection

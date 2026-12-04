@@ -1,0 +1,6 @@
+@extends('layouts.app')
+@section('title', 'Detail Teknisi')
+@section('content')
+    <div class="mb-6 flex items-end justify-between"><div><a href="{{ route('technicians.index') }}" class="text-sm font-medium text-slate-500 hover:text-slate-900">← Teknisi</a><h2 class="mt-3 text-2xl font-bold">{{ $technician->name ?: $technician->user?->name }}</h2><p class="mt-1 text-sm text-slate-500">{{ $technician->employee_code }} · {{ $technician->expertise ?: 'Keahlian belum dicatat' }}</p></div><a href="{{ route('technicians.edit', $technician) }}" class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Edit</a></div>
+    <section class="rounded-2xl border border-slate-200 bg-white p-5"><h3 class="font-semibold">Work order</h3><div class="mt-4 divide-y divide-slate-100">@forelse ($technician->workOrders as $workOrder)<a href="{{ route('work-orders.show', $workOrder) }}" class="flex flex-wrap justify-between gap-2 py-3 text-sm"><span class="font-medium">{{ $workOrder->work_order_code }} · {{ $workOrder->title }}</span><span class="text-slate-500">{{ ucfirst(str_replace('_', ' ', $workOrder->status)) }}</span></a>@empty<p class="py-4 text-sm text-slate-500">Belum ada work order.</p>@endforelse</div></section>
+@endsection

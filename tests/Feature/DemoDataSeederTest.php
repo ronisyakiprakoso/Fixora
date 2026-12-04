@@ -1,0 +1,83 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class DemoDataSeederTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_demo_seeder_creates_role_accounts_and_sample_workspace_data_idempotently(): void
+    {
+        $this->seed();
+        $this->seed();
+
+        $accounts = [
+            'admin@fixora.test' => 'admin',
+            'manager@fixora.test' => 'facility-manager',
+            'technician@fixora.test' => 'technician',
+            'employee@fixora.test' => 'employee',
+        ];
+
+        foreach ($accounts as $email => $roleSlug) {
+            $user = User::where('email', $email)->firstOrFail();
+            $this->assertSame($roleSlug, $user->role->slug);
+            $this->assertTrue(Hash::check('FixoraDemo2026!', $user->password));
+        }
+
+        $this->assertDatabaseCount('users', 9);
+        $this->assertDatabaseCount('buildings', 2);
+        $this->assertDatabaseCount('locations', 7);
+        $this->assertDatabaseCount('assets', 10);
+        $this->assertDatabaseCount('technicians', 3);
+        $this->assertDatabaseCount('maintenance_requests', 12);
+        $this->assertDatabaseCount('work_orders', 8);
+        $this->assertDatabaseCount('maintenance_schedules', 5);
+        $this->assertDatabaseCount('spare_parts', 10);
+        $this->assertDatabaseCount('spare_part_usages', 1);
+        $this->assertDatabaseCount('maintenance_logs', 1);
+        $this->assertDatabaseCount('spare_part_transactions', 1);
+
+        $this->assertDatabaseHas('locations', ['name' => 'Ruang Server']);
+        $this->assertDatabaseHas('maintenance_requests', ['request_code' => 'DEMO-REQ-002']);
+        $this->assertDatabaseHas('maintenance_requests', ['request_code' => 'DEMO-REQ-012']);
+        $this->assertDatabaseHas('work_orders', ['work_order_code' => 'DEMO-WO-001']);
+        $this->assertDatabaseHas('work_orders', ['work_order_code' => 'DEMO-WO-008']);
+        $this->assertDatabaseHas('assets', ['asset_code' => 'DEMO-AST-010']);
+        $this->assertDatabaseHas('spare_parts', ['part_code' => 'DEMO-SP-005']);
+        $this->assertDatabaseHas('spare_parts', ['part_code' => 'DEMO-SP-010']);
+    }
+
+    public function test_employee_demo_can_render_a_request_form_with_sample_locations_and_assets(): void
+    {
+        $this->seed();
+        $employee = User::where('email', 'employee@fixora.test')->firstOrFail();
+
+        $this->actingAs($employee)
+            ->get(route('maintenance-requests.create'))
+            ->assertOk()
+            ->assertSee('Ruang Server')
+            ->assertSee('AC Ruang Server');
+    }
+
+    public function test_manager_demo_can_render_management_forms_with_sample_options(): void
+    {
+        $this->seed();
+        $manager = User::where('email', 'manager@fixora.test')->firstOrFail();
+
+        $this->actingAs($manager)
+            ->get(route('assets.create'))
+            ->assertOk()
+            ->assertSee('Ruang Server')
+            ->assertSee('HVAC');
+
+        $this->get(route('work-orders.create'))
+            ->assertOk()
+            ->assertSee('Budi Santoso')
+            ->assertSee('Proyektor tidak menampilkan gambar');
+    }
+}

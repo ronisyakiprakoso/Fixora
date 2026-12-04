@@ -1,0 +1,10 @@
+@csrf
+<div class="grid gap-5 md:grid-cols-2">
+    <div><label for="employee_code">Kode pegawai <span class="font-normal text-slate-400">(opsional)</span></label><input id="employee_code" name="employee_code" value="{{ old('employee_code', $technician->employee_code ?? '') }}" class="w-full"><x-input-error :messages="$errors->get('employee_code')" class="mt-1" /></div>
+    <div><label for="name">Nama teknisi</label><input id="name" name="name" value="{{ old('name', $technician->name ?? '') }}" required class="w-full"><x-input-error :messages="$errors->get('name')" class="mt-1" /></div>
+    <div><label for="expertise">Keahlian</label><input id="expertise" name="expertise" value="{{ old('expertise', $technician->expertise ?? $technician->specialization ?? '') }}" placeholder="Contoh: HVAC, Electrical" class="w-full"></div>
+    <div><label for="employment_status">Status kerja</label><select id="employment_status" name="employment_status" class="w-full">@foreach (['active' => 'Aktif', 'inactive' => 'Tidak aktif', 'on_leave' => 'Cuti'] as $value => $label)<option value="{{ $value }}" @selected(old('employment_status', $technician->employment_status ?? 'active') === $value)>{{ $label }}</option>@endforeach</select></div>
+    <div><label for="user_id">Akun login <span class="font-normal text-slate-400">(opsional)</span></label><select id="user_id" name="user_id" class="w-full"><option value="">Tidak ditautkan</option>@foreach ($users as $user)<option value="{{ $user->id }}" @selected((string) old('user_id', $technician->user_id ?? '') === (string) $user->id)>{{ $user->name }} · {{ $user->email }}</option>@endforeach</select><x-input-error :messages="$errors->get('user_id')" class="mt-1" /></div>
+    <div class="md:col-span-2"><label for="notes">Catatan</label><textarea id="notes" name="notes" rows="3" class="w-full">{{ old('notes', $technician->notes ?? '') }}</textarea></div>
+</div>
+<div class="mt-6 flex justify-end gap-3"><a href="{{ route('technicians.index') }}" class="btn-secondary">Batal</a><button class="btn-primary">Simpan teknisi</button></div>

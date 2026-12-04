@@ -20,6 +20,7 @@ class DashboardController extends Controller
         $role = $user->role?->slug;
         $isManager = in_array($role, ['admin', 'facility-manager'], true);
         $isTechnician = $role === 'technician';
+        $isEmployee = $role === 'employee';
         $technicianId = $isTechnician
             ? Technician::where('user_id', $user->id)->value('id')
             : null;
@@ -92,7 +93,7 @@ class DashboardController extends Controller
                         'url' => route('maintenance-requests.show', $request),
                     ]);
                 });
-        } elseif (! $isTechnician) {
+        } elseif (! $isTechnician && ! $isEmployee) {
             (clone $requests)
                 ->where('status', 'pending')
                 ->latest()
@@ -231,6 +232,60 @@ class DashboardController extends Controller
                     'hint' => now()->locale('id')->translatedFormat('F Y'),
                 ],
             ];
+        } elseif ($isEmployee) {
+            $employeeRequestCount = (clone $requests)->count();
+            $activeRequestCount = (clone $requests)->whereIn('status', ['approved', 'in_progress'])->count();
+            $completedRequestCount = (clone $requests)->where('status', 'completed')->count();
+            $requestStatusCounts = (clone $requests)
+                ->select('status')
+                ->selectRaw('COUNT(*) as total')
+                ->groupBy('status')
+                ->pluck('total', 'status');
+            $requestStatusLabels = [
+                'pending' => 'Menunggu ditinjau',
+                'approved' => 'Disetujui',
+                'in_progress' => 'Sedang ditangani',
+                'completed' => 'Selesai',
+                'rejected' => 'Ditolak',
+            ];
+            $requestStatusSummary = collect($requestStatusLabels)
+                ->map(fn (string $label, string $status): array => [
+                    'status' => $status,
+                    'label' => $label,
+                    'value' => (int) $requestStatusCounts->get($status, 0),
+                ])
+                ->values();
+            $stats = [
+                [
+                    'label' => 'Total permintaan',
+                    'value' => $employeeRequestCount,
+                    'icon' => 'clipboard-list',
+                    'hint' => 'Laporan yang Anda kirim',
+                    'url' => route('maintenance-requests.index'),
+                    'action' => 'Lihat',
+                ],
+                [
+                    'label' => 'Menunggu ditinjau',
+                    'value' => $pendingCount,
+                    'icon' => 'clipboard-clock',
+                    'hint' => 'Menanti respons pengelola',
+                    'url' => route('maintenance-requests.index'),
+                ],
+                [
+                    'label' => 'Sedang ditangani',
+                    'value' => $activeRequestCount,
+                    'icon' => 'wrench',
+                    'hint' => 'Disetujui atau dalam perbaikan',
+                    'url' => route('maintenance-requests.index'),
+                ],
+                [
+                    'label' => 'Selesai',
+                    'value' => $completedRequestCount,
+                    'icon' => 'circle-check',
+                    'hint' => 'Permintaan yang telah ditangani',
+                    'url' => route('maintenance-requests.index'),
+                ],
+            ];
         } else {
             $stats = [
                 [
@@ -274,8 +329,11 @@ class DashboardController extends Controller
             'role' => $role,
             'isManager' => $isManager,
             'isTechnician' => $isTechnician,
+            'isEmployee' => $isEmployee,
             'stats' => $stats,
             'attentionItems' => $attentionItems,
+            'employeeRequestCount' => $employeeRequestCount ?? 0,
+            'requestStatusSummary' => $requestStatusSummary ?? collect(),
             'maintenanceChart' => [
                 'labels' => $chartDates->map(fn ($date) => $date->locale('id')->translatedFormat('d M'))->all(),
                 'values' => $chartValues->all(),

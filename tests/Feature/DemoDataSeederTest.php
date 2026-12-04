@@ -97,4 +97,21 @@ class DemoDataSeederTest extends TestCase
             ->assertDontSee('Kondisi aset')
             ->assertDontSee('Permintaan terbaru');
     }
+
+    public function test_employee_dashboard_focuses_on_personal_requests_not_global_asset_data(): void
+    {
+        $this->seed();
+        $employee = User::where('email', 'employee@fixora.test')->firstOrFail();
+
+        $this->actingAs($employee)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Laporkan masalah, pantau progres.')
+            ->assertSee('Buat laporan')
+            ->assertSee('Status permintaan saya')
+            ->assertSee('Permintaan saya')
+            ->assertDontSee('Perlu perhatian')
+            ->assertDontSee('Total aset')
+            ->assertDontSee('Kondisi aset');
+    }
 }

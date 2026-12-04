@@ -15,11 +15,13 @@
                     {{ now()->locale('id')->translatedFormat('l, d F Y') }}
                 </p>
                 <h2 id="dashboard-welcome-title" class="mt-4 font-heading text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-                    {{ $isTechnician ? 'Fokus pekerjaan Anda.' : 'Semua fasilitas, satu kendali.' }}
+                    {{ $isTechnician ? 'Fokus pekerjaan Anda.' : ($isEmployee ? 'Laporkan masalah, pantau progres.' : 'Semua fasilitas, satu kendali.') }}
                 </h2>
                 <p class="mt-3 max-w-xl text-sm leading-6 text-white/70 sm:text-base">
                     @if ($isTechnician)
                         Lihat Work Order yang ditugaskan kepada Anda, pantau jadwal, dan catat progres pekerjaan.
+                    @elseif ($isEmployee)
+                        Ajukan perbaikan fasilitas dan pantau perkembangan setiap laporan yang Anda kirim.
                     @else
                         Pantau permintaan perbaikan, kondisi aset, dan pekerjaan pemeliharaan dari satu tempat.
                     @endif
@@ -37,10 +39,10 @@
                     @else
                         <a href="{{ route('maintenance-requests.create') }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#ea6b3b] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#f07b4f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                             <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
-                            Buat permintaan
+                            {{ $isEmployee ? 'Buat laporan' : 'Buat permintaan' }}
                         </a>
                         <a href="{{ route('maintenance-requests.index') }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 bg-white/[0.06] px-4 py-2.5 text-sm font-semibold text-white/90 transition hover:bg-white/[0.12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-                            Lihat permintaan
+                            {{ $isEmployee ? 'Permintaan saya' : 'Lihat permintaan' }}
                             <span aria-hidden="true">→</span>
                         </a>
                     @endif
@@ -49,24 +51,25 @@
 
             <div class="relative hidden w-64 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-sm sm:block lg:mr-2">
                 <div aria-hidden="true" class="absolute -right-8 -top-10 h-32 w-32 rounded-full border-[18px] border-emerald-200/[0.08]"></div>
-                <p class="relative text-xs font-semibold uppercase tracking-[0.14em] text-white/55">{{ $isTechnician ? 'Area teknisi' : 'Pusat kendali' }}</p>
+                <p class="relative text-xs font-semibold uppercase tracking-[0.14em] text-white/55">{{ $isTechnician ? 'Area teknisi' : ($isEmployee ? 'Area employee' : 'Pusat kendali') }}</p>
                 <div class="relative mt-5 flex items-center gap-3">
                     <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-300/15 text-emerald-200">
-                        <i data-lucide="{{ $isTechnician ? 'wrench' : 'building-2' }}" class="h-5 w-5" aria-hidden="true"></i>
+                        <i data-lucide="{{ $isTechnician ? 'wrench' : ($isEmployee ? 'clipboard-list' : 'building-2') }}" class="h-5 w-5" aria-hidden="true"></i>
                     </span>
                     <div>
-                        <p class="font-heading text-base font-semibold text-white">{{ $isTechnician ? 'Work Order' : 'FIXORA' }}</p>
-                        <p class="mt-0.5 text-xs text-white/60">{{ $isTechnician ? 'Tugas yang ditugaskan' : 'Manajemen fasilitas' }}</p>
+                        <p class="font-heading text-base font-semibold text-white">{{ $isTechnician ? 'Work Order' : ($isEmployee ? 'Permintaan saya' : 'FIXORA') }}</p>
+                        <p class="mt-0.5 text-xs text-white/60">{{ $isTechnician ? 'Tugas yang ditugaskan' : ($isEmployee ? 'Status laporan perbaikan' : 'Manajemen fasilitas') }}</p>
                     </div>
                 </div>
                 <div class="relative mt-5 flex items-center gap-2 border-t border-white/10 pt-4 text-xs text-white/65">
                     <span class="h-1.5 w-1.5 rounded-full bg-emerald-300"></span>
-                    {{ $isTechnician ? 'Daftar tugas sesuai penugasan Anda' : 'Satu ruang untuk operasional harian' }}
+                    {{ $isTechnician ? 'Daftar tugas sesuai penugasan Anda' : ($isEmployee ? 'Pantau progres laporan Anda' : 'Satu ruang untuk operasional harian') }}
                 </div>
             </div>
         </div>
     </section>
 
+    @unless ($isEmployee)
     <section class="surface-panel overflow-hidden rounded-xl" aria-labelledby="attention-title">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
             <div class="flex items-center gap-3">
@@ -118,6 +121,7 @@
             </div>
         @endif
     </section>
+    @endunless
 
     <section class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan operasional">
         @foreach ($stats as $stat)
@@ -249,16 +253,16 @@
             </div>
         </section>
     @else
-    <section class="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-5" aria-label="Aktivitas dan kondisi fasilitas">
-        <article class="surface-panel rounded-xl p-5 sm:p-6 xl:col-span-3">
+    <section class="mt-6 grid grid-cols-1 gap-4 {{ $isEmployee ? 'xl:grid-cols-2' : 'xl:grid-cols-5' }}" aria-label="{{ $isEmployee ? 'Aktivitas dan status permintaan saya' : 'Aktivitas dan kondisi fasilitas' }}">
+        <article class="surface-panel rounded-xl p-5 sm:p-6 {{ $isEmployee ? 'xl:col-span-1' : 'xl:col-span-3' }}">
             <div class="flex items-start justify-between gap-4">
                 <div class="flex items-center gap-3">
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-ink">
                         <i data-lucide="clipboard-list" class="h-5 w-5" aria-hidden="true"></i>
                     </span>
                     <div>
-                        <h2 class="font-heading text-lg font-semibold text-text">Aktivitas permintaan</h2>
-                        <p class="mt-1 text-sm text-text-2">Tren laporan perbaikan selama 30 hari.</p>
+                        <h2 class="font-heading text-lg font-semibold text-text">{{ $isEmployee ? 'Aktivitas permintaan saya' : 'Aktivitas permintaan' }}</h2>
+                        <p class="mt-1 text-sm text-text-2">{{ $isEmployee ? 'Tren laporan yang Anda kirim selama 30 hari.' : 'Tren laporan perbaikan selama 30 hari.' }}</p>
                     </div>
                 </div>
                 <span class="rounded-full bg-sunken px-3 py-1 font-data text-[10px] font-medium tracking-wide text-text-3">30 HARI</span>
@@ -299,33 +303,74 @@
             @endif
         </article>
 
-        <article class="surface-panel rounded-xl p-5 sm:p-6 xl:col-span-2">
-            <div class="flex items-center gap-3">
-                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-bg text-success">
-                    <i data-lucide="package" class="h-5 w-5" aria-hidden="true"></i>
-                </span>
-                <div>
-                    <h2 class="font-heading text-lg font-semibold text-text">Kondisi aset</h2>
-                    <p class="mt-1 text-sm text-text-2">Kondisi seluruh aset terdaftar.</p>
-                </div>
-            </div>
-            @if ($conditionChart['total'] === 0)
-                <div class="flex min-h-56 items-center justify-center text-center text-sm text-text-3">Belum ada data kondisi aset.</div>
-            @else
-                <div class="relative mx-auto mt-3 h-60 max-w-sm">
-                    <canvas
-                        data-condition-chart
-                        data-labels="{{ json_encode($conditionChart['labels']) }}"
-                        data-values="{{ json_encode($conditionChart['values']) }}"
-                        aria-label="Grafik kondisi {{ $conditionChart['total'] }} aset"
-                    ></canvas>
-                    <div class="pointer-events-none absolute inset-x-0 top-[30%] flex flex-col items-center">
-                        <span class="font-data text-2xl font-medium text-text">{{ number_format($conditionChart['total'], 0, ',', '.') }}</span>
-                        <span class="text-xs text-text-3">aset</span>
+        @if ($isManager)
+            <article class="surface-panel rounded-xl p-5 sm:p-6 xl:col-span-2">
+                <div class="flex items-center gap-3">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-bg text-success">
+                        <i data-lucide="package" class="h-5 w-5" aria-hidden="true"></i>
+                    </span>
+                    <div>
+                        <h2 class="font-heading text-lg font-semibold text-text">Kondisi aset</h2>
+                        <p class="mt-1 text-sm text-text-2">Kondisi seluruh aset terdaftar.</p>
                     </div>
                 </div>
-            @endif
-        </article>
+                @if ($conditionChart['total'] === 0)
+                    <div class="flex min-h-56 items-center justify-center text-center text-sm text-text-3">Belum ada data kondisi aset.</div>
+                @else
+                    <div class="relative mx-auto mt-3 h-60 max-w-sm">
+                        <canvas
+                            data-condition-chart
+                            data-labels="{{ json_encode($conditionChart['labels']) }}"
+                            data-values="{{ json_encode($conditionChart['values']) }}"
+                            aria-label="Grafik kondisi {{ $conditionChart['total'] }} aset"
+                        ></canvas>
+                        <div class="pointer-events-none absolute inset-x-0 top-[30%] flex flex-col items-center">
+                            <span class="font-data text-2xl font-medium text-text">{{ number_format($conditionChart['total'], 0, ',', '.') }}</span>
+                            <span class="text-xs text-text-3">aset</span>
+                        </div>
+                    </div>
+                @endif
+            </article>
+        @else
+            <article class="surface-panel rounded-xl p-5 sm:p-6 xl:col-span-1" aria-labelledby="request-status-title">
+                <div class="flex items-center gap-3">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-ink">
+                        <i data-lucide="list-checks" class="h-5 w-5" aria-hidden="true"></i>
+                    </span>
+                    <div>
+                        <h2 id="request-status-title" class="font-heading text-lg font-semibold text-text">Status permintaan saya</h2>
+                        <p class="mt-1 text-sm text-text-2">Ringkasan laporan yang Anda kirim.</p>
+                    </div>
+                </div>
+                @php
+                    $requestCountForProgress = max($employeeRequestCount, 1);
+                    $requestStatusColor = [
+                        'pending' => 'bg-warning',
+                        'approved' => 'bg-info',
+                        'in_progress' => 'bg-primary',
+                        'completed' => 'bg-success',
+                        'rejected' => 'bg-danger',
+                    ];
+                @endphp
+                @if ($employeeRequestCount === 0)
+                    <p class="mt-8 text-center text-sm text-text-3">Belum ada permintaan untuk diringkas.</p>
+                @else
+                    <ul class="mt-5 space-y-4">
+                        @foreach ($requestStatusSummary as $statusSummary)
+                            <li>
+                                <div class="mb-1.5 flex items-center justify-between gap-3 text-sm">
+                                    <span class="text-text-2">{{ $statusSummary['label'] }}</span>
+                                    <span class="font-data text-xs font-medium text-text">{{ $statusSummary['value'] }}</span>
+                                </div>
+                                <div class="h-2 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label="{{ $statusSummary['label'] }}" aria-valuemin="0" aria-valuemax="{{ $requestCountForProgress }}" aria-valuenow="{{ $statusSummary['value'] }}">
+                                    <div class="h-full rounded-full {{ $requestStatusColor[$statusSummary['status']] }}" style="width: {{ $statusSummary['value'] / $requestCountForProgress * 100 }}%"></div>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </article>
+        @endif
     </section>
 
     <section class="surface-panel mt-6 overflow-hidden rounded-xl" aria-labelledby="recent-requests-title">
@@ -335,8 +380,8 @@
                     <i data-lucide="list-checks" class="h-5 w-5" aria-hidden="true"></i>
                 </span>
                 <div>
-                    <h2 id="recent-requests-title" class="font-heading text-lg font-semibold text-text">Permintaan terbaru</h2>
-                    <p class="mt-1 text-sm text-text-2">Pantau status laporan perbaikan terkini.</p>
+                    <h2 id="recent-requests-title" class="font-heading text-lg font-semibold text-text">{{ $isEmployee ? 'Permintaan saya' : 'Permintaan terbaru' }}</h2>
+                    <p class="mt-1 text-sm text-text-2">{{ $isEmployee ? 'Status terbaru dari laporan yang Anda kirim.' : 'Pantau status laporan perbaikan terkini.' }}</p>
                 </div>
             </div>
             <a href="{{ route('maintenance-requests.index') }}" class="btn-quiet">Lihat semua <span aria-hidden="true">→</span></a>
@@ -382,8 +427,8 @@
                     @empty
                         <tr>
                             <td colspan="{{ $isManager ? 6 : 5 }}" class="px-6 py-10 text-center">
-                                <p class="text-sm font-medium text-text">Belum ada permintaan perbaikan.</p>
-                                <p class="mt-1 text-sm text-text-3">Permintaan yang Anda kirim akan tampil di sini.</p>
+                                <p class="text-sm font-medium text-text">{{ $isEmployee ? 'Anda belum mengirim permintaan.' : 'Belum ada permintaan perbaikan.' }}</p>
+                                <p class="mt-1 text-sm text-text-3">{{ $isEmployee ? 'Gunakan tombol Buat laporan untuk melaporkan masalah fasilitas.' : 'Permintaan yang Anda kirim akan tampil di sini.' }}</p>
                             </td>
                         </tr>
                     @endforelse

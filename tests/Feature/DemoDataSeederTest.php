@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -128,5 +129,57 @@ class DemoDataSeederTest extends TestCase
             ->assertDontSee('Perlu perhatian')
             ->assertDontSee('Total aset')
             ->assertDontSee('Kondisi aset');
+    }
+
+    public function test_only_admin_can_manage_existing_user_roles(): void
+    {
+        $this->seed();
+        $admin = User::where('email', 'admin@fixora.test')->firstOrFail();
+        $manager = User::where('email', 'manager@fixora.test')->firstOrFail();
+        $employee = User::where('email', 'employee@fixora.test')->firstOrFail();
+        $technicianRole = Role::where('slug', 'technician')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('user-roles.index'))
+            ->assertOk()
+            ->assertSee('Pengguna & Role')
+            ->assertSee('employee@fixora.test');
+
+        $this->put(route('user-roles.update', $employee), ['role_id' => $technicianRole->id])
+            ->assertRedirect(route('user-roles.index'));
+
+        $this->assertDatabaseHas('users', [
+            'id' => $employee->id,
+            'role_id' => $technicianRole->id,
+        ]);
+
+        $this->actingAs($manager)
+            ->get(route('user-roles.index'))
+            ->assertForbidden();
+
+        $this->put(route('user-roles.update', $employee), ['role_id' => $technicianRole->id])
+            ->assertForbidden();
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('Pengguna & Role');
+    }
+
+    public function test_admin_cannot_change_their_own_role(): void
+    {
+        $this->seed();
+        $admin = User::where('email', 'admin@fixora.test')->firstOrFail();
+        $employeeRole = Role::where('slug', 'employee')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->from(route('user-roles.index'))
+            ->put(route('user-roles.update', $admin), ['role_id' => $employeeRole->id])
+            ->assertRedirect(route('user-roles.index'))
+            ->assertSessionHasErrors('role_id');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $admin->id,
+            'role_id' => $admin->role_id,
+        ]);
     }
 }

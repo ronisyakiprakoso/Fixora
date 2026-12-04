@@ -1,5 +1,6 @@
 @php
     $role = auth()->user()?->role?->slug;
+    $isAdmin = $role === 'admin';
     $isManager = in_array($role, ['admin', 'facility-manager'], true);
     $navigation = [
         ['route' => 'dashboard', 'label' => 'Dasbor', 'icon' => 'layout-dashboard'],
@@ -77,6 +78,23 @@
                         </a>
                     @endif
                 @endforeach
+            </div>
+        @endif
+
+        @if ($isAdmin)
+            <div>
+                <p class="mb-2 px-3 text-xs font-semibold uppercase tracking-[0.06em] text-text-3">Administrasi</p>
+                <a
+                    href="{{ route('user-roles.index') }}"
+                    @class([
+                        'mb-1 flex min-h-10 items-center gap-3 rounded-md border-l-[3px] px-3 py-2 text-sm font-medium transition',
+                        'border-primary bg-primary-soft text-primary-ink' => request()->routeIs('user-roles.*'),
+                        'border-transparent text-text-2 hover:bg-surface hover:text-text' => ! request()->routeIs('user-roles.*'),
+                    ])
+                >
+                    <i data-lucide="users-round" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+                    <span>Pengguna &amp; Role</span>
+                </a>
             </div>
         @endif
     </nav>

@@ -8,6 +8,7 @@ use App\Http\Controllers\MaintenanceRequestController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SparePartController;
 use App\Http\Controllers\TechnicianController;
+use App\Http\Controllers\UserRoleController;
 use App\Http\Controllers\WorkOrderController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +26,11 @@ Route::middleware('auth')->group(function () {
         ->except(['create', 'store']);
     Route::resource('work-orders', WorkOrderController::class)
         ->middleware('role:admin,facility-manager,technician');
+
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/user-roles', [UserRoleController::class, 'index'])->name('user-roles.index');
+        Route::put('/user-roles/{user}/role', [UserRoleController::class, 'update'])->name('user-roles.update');
+    });
 
     Route::middleware('role:admin,facility-manager')->group(function () {
         Route::resource('buildings', BuildingController::class);

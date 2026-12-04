@@ -7,5 +7,6 @@
 - Added a technician-focused dashboard with assigned Work Orders and personal progress metrics.
 - Removed maintenance-request creation access from technicians.
 - Added an employee-focused dashboard for creating requests and tracking their personal request statuses.
+- Added an Admin-only page to assign the four existing roles to accounts.
 - Refreshed the sign-in layout for desktop and mobile, including clearer labels and password visibility control.
 - Clarified that “Tetap masuk” preserves the session; password autofill remains managed by the browser's password manager.

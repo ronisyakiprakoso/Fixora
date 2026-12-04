@@ -17,7 +17,7 @@
             <div class="pointer-events-none absolute -right-36 bottom-0 h-96 w-96 rounded-full bg-white/5 blur-3xl" aria-hidden="true"></div>
 
             <a href="{{ url('/') }}" aria-label="FIXORA - kembali ke halaman utama" class="relative flex w-fit items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-white"><i data-lucide="wrench" class="h-5 w-5" aria-hidden="true"></i></span>
+                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-white"><x-application-logo class="h-7 w-7" /></span>
                 <span><span class="block font-heading text-lg font-semibold tracking-wide">FIXORA</span><span class="block text-xs text-white/60">Facility &amp; Maintenance</span></span>
             </a>
 
@@ -51,7 +51,7 @@
         <main class="flex min-h-screen items-center justify-center px-4 py-8 sm:px-8 lg:px-12">
             <div class="w-full max-w-[440px]">
                 <a href="{{ url('/') }}" aria-label="FIXORA - kembali ke halaman utama" class="mb-7 flex w-fit items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:hidden">
-                    <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-text text-white"><i data-lucide="wrench" class="h-4 w-4" aria-hidden="true"></i></span>
+                    <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-text text-white"><x-application-logo class="h-6 w-6" /></span>
                     <span class="font-heading font-semibold tracking-wide">FIXORA</span>
                 </a>
                 <div class="surface-panel rounded-2xl p-6 sm:p-9">

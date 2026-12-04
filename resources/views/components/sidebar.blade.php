@@ -25,10 +25,10 @@
     <a
         href="{{ route('dashboard') }}"
         aria-label="FIXORA - kembali ke dashboard"
-        class="group flex h-16 items-center gap-3 border-b border-border px-5 transition hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+        class="group flex h-16 items-center gap-3 px-5 transition hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
     >
-        <span class="flex h-10 w-10 items-center justify-center rounded-md bg-text text-white">
-            <i data-lucide="wrench" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-text text-white">
+            <x-application-logo class="h-7 w-7" />
         </span>
         <span>
             <span class="block font-heading text-base font-semibold tracking-wide text-text">FIXORA</span>

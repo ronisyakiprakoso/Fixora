@@ -14,7 +14,7 @@
     <header class="border-b border-border bg-surface">
         <div class="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
             <a href="{{ url('/') }}" aria-label="FIXORA - kembali ke halaman utama" class="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-                <span class="flex h-10 w-10 items-center justify-center rounded-md bg-text text-white"><i data-lucide="wrench" class="h-[18px] w-[18px]" aria-hidden="true"></i></span>
+                <span class="flex h-10 w-10 items-center justify-center rounded-md bg-text text-white"><x-application-logo class="h-6 w-6" /></span>
                 <span>
                     <span class="block font-heading text-base font-semibold tracking-wide">FIXORA</span>
                     <span class="block text-xs text-text-3">Manajemen fasilitas &amp; perawatan</span>

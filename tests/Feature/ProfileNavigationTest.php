@@ -24,6 +24,7 @@ class ProfileNavigationTest extends TestCase
         $response->assertOk()
             ->assertSee(route('profile.edit'), false)
             ->assertSee('aria-label="FIXORA - kembali ke dashboard"', false)
+            ->assertSee('viewBox="0 0 48 48"', false)
             ->assertSee('href="'.route('dashboard').'"', false)
             ->assertSee('Laporkan masalah, pantau progres.')
             ->assertSee('href="'.route('maintenance-requests.create').'"', false);

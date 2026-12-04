@@ -11,5 +11,6 @@
 - Enabled Admins to create user accounts and select their non-administrator role.
 - Restricted maintenance-request creation to Employee accounts.
 - Restricted Work Order progress/completion updates to the assigned Technician; Managers can verify completed work.
+- Replaced the generic FIXORA brand icon with a facility mark and removed the sidebar logo divider.
 - Refreshed the sign-in layout for desktop and mobile, including clearer labels and password visibility control.
 - Clarified that “Tetap masuk” preserves the session; password autofill remains managed by the browser's password manager.

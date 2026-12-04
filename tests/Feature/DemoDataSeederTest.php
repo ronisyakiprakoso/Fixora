@@ -168,12 +168,15 @@ class DemoDataSeederTest extends TestCase
         $manager = User::where('email', 'manager@fixora.test')->firstOrFail();
         $employee = User::where('email', 'employee@fixora.test')->firstOrFail();
         $technicianRole = Role::where('slug', 'technician')->firstOrFail();
+        $adminRole = Role::where('slug', 'admin')->firstOrFail();
 
         $this->actingAs($admin)
             ->get(route('user-roles.index'))
             ->assertOk()
             ->assertSee('Pengguna & Role')
-            ->assertSee('employee@fixora.test');
+            ->assertSee('employee@fixora.test')
+            ->assertSee('Tambah pengguna')
+            ->assertDontSee('<option value="'.$adminRole->id.'">Administrator</option>', false);
 
         $this->put(route('user-roles.update', $employee), ['role_id' => $technicianRole->id])
             ->assertRedirect(route('user-roles.index'));
@@ -183,12 +186,59 @@ class DemoDataSeederTest extends TestCase
             'role_id' => $technicianRole->id,
         ]);
 
+        $this->from(route('user-roles.index'))
+            ->put(route('user-roles.update', $employee), ['role_id' => $adminRole->id])
+            ->assertRedirect(route('user-roles.index'))
+            ->assertSessionHasErrors('role_id');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $employee->id,
+            'role_id' => $technicianRole->id,
+        ]);
+
+        $employeeRole = Role::where('slug', 'employee')->firstOrFail();
+        $this->post(route('user-roles.store'), [
+            'name' => 'New employee',
+            'email' => 'new.employee@fixora.test',
+            'role_id' => $employeeRole->id,
+            'password' => 'StrongPassword123!',
+            'password_confirmation' => 'StrongPassword123!',
+        ])->assertRedirect(route('user-roles.index'));
+
+        $newEmployee = User::where('email', 'new.employee@fixora.test')->firstOrFail();
+        $this->assertDatabaseHas('users', [
+            'email' => 'new.employee@fixora.test',
+            'role_id' => $employeeRole->id,
+        ]);
+        $this->assertTrue(Hash::check('StrongPassword123!', $newEmployee->password));
+
+        $this->from(route('user-roles.index'))->post(route('user-roles.store'), [
+            'name' => 'Attempted admin',
+            'email' => 'admin.invite@fixora.test',
+            'role_id' => $adminRole->id,
+            'password' => 'StrongPassword123!',
+            'password_confirmation' => 'StrongPassword123!',
+        ])->assertRedirect(route('user-roles.index'))
+            ->assertSessionHasErrors('role_id');
+
+        $this->assertDatabaseMissing('users', [
+            'email' => 'admin.invite@fixora.test',
+        ]);
+
         $this->actingAs($manager)
             ->get(route('user-roles.index'))
             ->assertForbidden();
 
         $this->put(route('user-roles.update', $employee), ['role_id' => $technicianRole->id])
             ->assertForbidden();
+
+        $this->post(route('user-roles.store'), [
+            'name' => 'Unauthorized user',
+            'email' => 'unauthorized@fixora.test',
+            'role_id' => $employeeRole->id,
+            'password' => 'StrongPassword123!',
+            'password_confirmation' => 'StrongPassword123!',
+        ])->assertForbidden();
 
         $this->get(route('dashboard'))
             ->assertOk()

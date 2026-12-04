@@ -29,6 +29,7 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:admin')->group(function () {
         Route::get('/user-roles', [UserRoleController::class, 'index'])->name('user-roles.index');
+        Route::post('/user-roles', [UserRoleController::class, 'store'])->name('user-roles.store');
         Route::put('/user-roles/{user}/role', [UserRoleController::class, 'update'])->name('user-roles.update');
     });
 

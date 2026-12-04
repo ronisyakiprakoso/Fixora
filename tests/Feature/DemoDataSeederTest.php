@@ -80,6 +80,36 @@ class DemoDataSeederTest extends TestCase
             ->assertOk()
             ->assertSee('Budi Santoso')
             ->assertSee('Proyektor tidak menampilkan gambar');
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Tinjau permintaan')
+            ->assertDontSee(route('maintenance-requests.create'), false);
+
+        $this->get(route('maintenance-requests.index'))
+            ->assertOk()
+            ->assertDontSee(route('maintenance-requests.create'), false);
+    }
+
+    public function test_only_employee_can_open_the_maintenance_request_form(): void
+    {
+        $this->seed();
+        $admin = User::where('email', 'admin@fixora.test')->firstOrFail();
+        $manager = User::where('email', 'manager@fixora.test')->firstOrFail();
+        $employee = User::where('email', 'employee@fixora.test')->firstOrFail();
+
+        $this->actingAs($employee)
+            ->get(route('maintenance-requests.create'))
+            ->assertOk();
+
+        foreach ([$admin, $manager] as $user) {
+            $this->actingAs($user)
+                ->get(route('maintenance-requests.create'))
+                ->assertForbidden();
+
+            $this->post(route('maintenance-requests.store'))
+                ->assertForbidden();
+        }
     }
 
     public function test_technician_dashboard_shows_only_assigned_work_orders_and_personal_metrics(): void

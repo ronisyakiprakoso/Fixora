@@ -71,7 +71,6 @@ class DomainCrudTest extends TestCase
             'technicians.index',
             'technicians.create',
             'maintenance-requests.index',
-            'maintenance-requests.create',
             'work-orders.index',
             'work-orders.create',
             'spare-parts.index',
@@ -79,6 +78,9 @@ class DomainCrudTest extends TestCase
         ] as $routeName) {
             $this->get(route($routeName))->assertOk();
         }
+
+        $this->get(route('maintenance-requests.create'))->assertForbidden();
+        $this->post(route('maintenance-requests.store'))->assertForbidden();
     }
 
     public function test_low_volume_dashboard_chart_includes_dates(): void

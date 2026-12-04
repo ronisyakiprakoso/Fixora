@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -12,14 +13,19 @@ class ProfileNavigationTest extends TestCase
 
     public function test_authenticated_dashboard_renders_profile_navigation_link(): void
     {
-        $response = $this->actingAs(User::factory()->create())
+        $employeeRole = Role::create([
+            'name' => 'Employee',
+            'slug' => 'employee',
+            'description' => 'Mengajukan permintaan maintenance.',
+        ]);
+        $response = $this->actingAs(User::factory()->create(['role_id' => $employeeRole->id]))
             ->get(route('dashboard'));
 
         $response->assertOk()
             ->assertSee(route('profile.edit'), false)
             ->assertSee('aria-label="FIXORA - kembali ke dashboard"', false)
             ->assertSee('href="'.route('dashboard').'"', false)
-            ->assertSee('Semua fasilitas, satu kendali.')
+            ->assertSee('Laporkan masalah, pantau progres.')
             ->assertSee('href="'.route('maintenance-requests.create').'"', false);
     }
 

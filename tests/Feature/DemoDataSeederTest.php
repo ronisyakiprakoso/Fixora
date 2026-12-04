@@ -80,4 +80,21 @@ class DemoDataSeederTest extends TestCase
             ->assertSee('Budi Santoso')
             ->assertSee('Proyektor tidak menampilkan gambar');
     }
+
+    public function test_technician_dashboard_shows_only_assigned_work_orders_and_personal_metrics(): void
+    {
+        $this->seed();
+        $technician = User::where('email', 'technician.siti@fixora.test')->firstOrFail();
+
+        $this->actingAs($technician)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Fokus pekerjaan Anda.')
+            ->assertSee('Work Order saya')
+            ->assertSee('DEMO-WO-004')
+            ->assertDontSee('DEMO-WO-003')
+            ->assertDontSee('Total aset')
+            ->assertDontSee('Kondisi aset')
+            ->assertDontSee('Permintaan terbaru');
+    }
 }

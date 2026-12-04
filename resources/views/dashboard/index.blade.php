@@ -15,38 +15,53 @@
                     {{ now()->locale('id')->translatedFormat('l, d F Y') }}
                 </p>
                 <h2 id="dashboard-welcome-title" class="mt-4 font-heading text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-                    Semua fasilitas, satu kendali.
+                    {{ $isTechnician ? 'Fokus pekerjaan Anda.' : 'Semua fasilitas, satu kendali.' }}
                 </h2>
                 <p class="mt-3 max-w-xl text-sm leading-6 text-white/70 sm:text-base">
-                    Pantau permintaan perbaikan, kondisi aset, dan pekerjaan pemeliharaan dari satu tempat.
+                    @if ($isTechnician)
+                        Lihat Work Order yang ditugaskan kepada Anda, pantau jadwal, dan catat progres pekerjaan.
+                    @else
+                        Pantau permintaan perbaikan, kondisi aset, dan pekerjaan pemeliharaan dari satu tempat.
+                    @endif
                 </p>
                 <div class="mt-6 flex flex-wrap gap-3">
-                    <a href="{{ route('maintenance-requests.create') }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#ea6b3b] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#f07b4f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-                        <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
-                        Buat permintaan
-                    </a>
-                    <a href="{{ route('maintenance-requests.index') }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 bg-white/[0.06] px-4 py-2.5 text-sm font-semibold text-white/90 transition hover:bg-white/[0.12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-                        Lihat permintaan
-                        <span aria-hidden="true">→</span>
-                    </a>
+                    @if ($isTechnician)
+                        <a href="{{ route('work-orders.index') }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#ea6b3b] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#f07b4f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                            <i data-lucide="wrench" class="h-4 w-4" aria-hidden="true"></i>
+                            Work Order saya
+                        </a>
+                        <a href="{{ route('maintenance-requests.index') }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 bg-white/[0.06] px-4 py-2.5 text-sm font-semibold text-white/90 transition hover:bg-white/[0.12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                            Permintaan saya
+                            <span aria-hidden="true">→</span>
+                        </a>
+                    @else
+                        <a href="{{ route('maintenance-requests.create') }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#ea6b3b] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#f07b4f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                            <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+                            Buat permintaan
+                        </a>
+                        <a href="{{ route('maintenance-requests.index') }}" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 bg-white/[0.06] px-4 py-2.5 text-sm font-semibold text-white/90 transition hover:bg-white/[0.12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                            Lihat permintaan
+                            <span aria-hidden="true">→</span>
+                        </a>
+                    @endif
                 </div>
             </div>
 
             <div class="relative hidden w-64 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-sm sm:block lg:mr-2">
                 <div aria-hidden="true" class="absolute -right-8 -top-10 h-32 w-32 rounded-full border-[18px] border-emerald-200/[0.08]"></div>
-                <p class="relative text-xs font-semibold uppercase tracking-[0.14em] text-white/55">Pusat kendali</p>
+                <p class="relative text-xs font-semibold uppercase tracking-[0.14em] text-white/55">{{ $isTechnician ? 'Area teknisi' : 'Pusat kendali' }}</p>
                 <div class="relative mt-5 flex items-center gap-3">
                     <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-300/15 text-emerald-200">
-                        <i data-lucide="building-2" class="h-5 w-5" aria-hidden="true"></i>
+                        <i data-lucide="{{ $isTechnician ? 'wrench' : 'building-2' }}" class="h-5 w-5" aria-hidden="true"></i>
                     </span>
                     <div>
-                        <p class="font-heading text-base font-semibold text-white">FIXORA</p>
-                        <p class="mt-0.5 text-xs text-white/60">Manajemen fasilitas</p>
+                        <p class="font-heading text-base font-semibold text-white">{{ $isTechnician ? 'Work Order' : 'FIXORA' }}</p>
+                        <p class="mt-0.5 text-xs text-white/60">{{ $isTechnician ? 'Tugas yang ditugaskan' : 'Manajemen fasilitas' }}</p>
                     </div>
                 </div>
                 <div class="relative mt-5 flex items-center gap-2 border-t border-white/10 pt-4 text-xs text-white/65">
                     <span class="h-1.5 w-1.5 rounded-full bg-emerald-300"></span>
-                    Satu ruang untuk operasional harian
+                    {{ $isTechnician ? 'Daftar tugas sesuai penugasan Anda' : 'Satu ruang untuk operasional harian' }}
                 </div>
             </div>
         </div>
@@ -59,12 +74,14 @@
                     <i data-lucide="clipboard-clock" class="h-5 w-5" aria-hidden="true"></i>
                 </span>
                 <div>
-                    <h2 id="attention-title" class="font-heading text-lg font-semibold text-text">Perlu perhatian</h2>
-                    <p class="mt-1 text-sm text-text-2">Hal yang perlu ditinjau atau segera ditindaklanjuti.</p>
+                    <h2 id="attention-title" class="font-heading text-lg font-semibold text-text">{{ $isTechnician ? 'Perlu ditangani' : 'Perlu perhatian' }}</h2>
+                    <p class="mt-1 text-sm text-text-2">
+                        {{ $isTechnician ? 'Work Order atau jadwal Anda yang perlu ditindaklanjuti.' : 'Hal yang perlu ditinjau atau segera ditindaklanjuti.' }}
+                    </p>
                 </div>
             </div>
-            <a href="{{ route('maintenance-requests.index') }}" class="btn-quiet">
-                Lihat semua <span aria-hidden="true">→</span>
+            <a href="{{ $isTechnician ? route('work-orders.index') : route('maintenance-requests.index') }}" class="btn-quiet">
+                {{ $isTechnician ? 'Lihat Work Order' : 'Lihat semua' }} <span aria-hidden="true">→</span>
             </a>
         </div>
 
@@ -130,6 +147,14 @@
                         'hint' => 'text-emerald-900/65',
                         'action' => 'text-emerald-800',
                     ],
+                    'clipboard-list' => [
+                        'card' => 'border-violet-200 bg-violet-50',
+                        'icon' => 'bg-violet-100 text-violet-700',
+                        'label' => 'text-violet-950/75',
+                        'value' => 'text-violet-950',
+                        'hint' => 'text-violet-900/65',
+                        'action' => 'text-violet-800',
+                    ],
                     default => [
                         'card' => 'border-[#243c49] bg-[#203844]',
                         'icon' => 'bg-white/10 text-emerald-200',
@@ -166,6 +191,64 @@
         @endforeach
     </section>
 
+    @if ($isTechnician)
+        <section class="surface-panel mt-6 overflow-hidden rounded-xl" aria-labelledby="technician-work-orders-title">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
+                <div class="flex items-center gap-3">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-info-bg text-info">
+                        <i data-lucide="wrench" class="h-5 w-5" aria-hidden="true"></i>
+                    </span>
+                    <div>
+                        <h2 id="technician-work-orders-title" class="font-heading text-lg font-semibold text-text">Work Order saya</h2>
+                        <p class="mt-1 text-sm text-text-2">Pekerjaan yang ditugaskan kepada Anda.</p>
+                    </div>
+                </div>
+                <a href="{{ route('work-orders.index') }}" class="btn-quiet">Lihat semua <span aria-hidden="true">→</span></a>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nomor</th>
+                            <th>Pekerjaan / aset</th>
+                            <th>Lokasi</th>
+                            <th>Jadwal</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border">
+                        @forelse ($recentWorkOrders as $workOrder)
+                            <tr class="transition-colors hover:bg-sunken">
+                                <td>
+                                    <a href="{{ route('work-orders.show', $workOrder) }}" class="font-data text-xs font-medium text-primary-ink hover:underline">{{ $workOrder->work_order_code }}</a>
+                                    <span class="mt-1 block font-data text-xs text-text-3">{{ $workOrder->created_at?->locale('id')->translatedFormat('d M Y') }}</span>
+                                </td>
+                                <td>
+                                    <span class="block font-medium text-text">{{ $workOrder->title }}</span>
+                                    <span class="mt-1 block text-xs text-text-3">{{ $workOrder->maintenanceRequest?->asset?->name ?? 'Tidak terkait aset' }}</span>
+                                </td>
+                                <td>{{ $workOrder->maintenanceRequest?->location?->name ?? '—' }}</td>
+                                <td class="whitespace-nowrap">{{ $workOrder->scheduled_start_at?->locale('id')->translatedFormat('d M Y, H:i') ?? 'Belum dijadwalkan' }}</td>
+                                <td><x-status-badge :status="$workOrder->status" /></td>
+                                <td>
+                                    <a href="{{ route('work-orders.show', $workOrder) }}" class="btn-secondary">Buka <span aria-hidden="true">→</span></a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="px-6 py-10 text-center">
+                                    <p class="text-sm font-medium text-text">Belum ada Work Order yang ditugaskan.</p>
+                                    <p class="mt-1 text-sm text-text-3">Work Order baru akan muncul di daftar ini.</p>
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    @else
     <section class="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-5" aria-label="Aktivitas dan kondisi fasilitas">
         <article class="surface-panel rounded-xl p-5 sm:p-6 xl:col-span-3">
             <div class="flex items-start justify-between gap-4">
@@ -308,6 +391,7 @@
             </table>
         </div>
     </section>
+    @endif
 
     @if ($isManager || $role === 'technician')
         <section class="mt-6 grid gap-4 xl:grid-cols-3" aria-label="Pemeliharaan dan persediaan">

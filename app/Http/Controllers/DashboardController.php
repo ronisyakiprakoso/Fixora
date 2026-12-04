@@ -92,7 +92,7 @@ class DashboardController extends Controller
                         'url' => route('maintenance-requests.show', $request),
                     ]);
                 });
-        } else {
+        } elseif (! $isTechnician) {
             (clone $requests)
                 ->where('status', 'pending')
                 ->latest()
@@ -200,10 +200,39 @@ class DashboardController extends Controller
                 ->get()
             : collect();
 
-        return view('dashboard.index', [
-            'role' => $role,
-            'isManager' => $isManager,
-            'stats' => [
+        if ($isTechnician) {
+            $assignedCount = (clone $workOrders)->where('status', 'assigned')->count();
+            $inProgressCount = (clone $workOrders)->where('status', 'in_progress')->count();
+            $stats = [
+                [
+                    'label' => 'Work Order aktif',
+                    'value' => $activeCount,
+                    'icon' => 'wrench',
+                    'hint' => 'Ditugaskan kepada Anda',
+                    'url' => route('work-orders.index'),
+                    'action' => 'Lihat',
+                ],
+                [
+                    'label' => 'Menunggu dikerjakan',
+                    'value' => $assignedCount,
+                    'icon' => 'clipboard-clock',
+                    'hint' => 'Siap mulai dikerjakan',
+                ],
+                [
+                    'label' => 'Sedang dikerjakan',
+                    'value' => $inProgressCount,
+                    'icon' => 'clipboard-list',
+                    'hint' => 'Dalam proses perbaikan',
+                ],
+                [
+                    'label' => 'Selesai bulan ini',
+                    'value' => $completedCount,
+                    'icon' => 'circle-check',
+                    'hint' => now()->locale('id')->translatedFormat('F Y'),
+                ],
+            ];
+        } else {
+            $stats = [
                 [
                     'label' => 'Permintaan menunggu',
                     'value' => $pendingCount,
@@ -238,7 +267,14 @@ class DashboardController extends Controller
                     'variant' => 'quiet',
                     'url' => $isManager ? route('assets.index') : null,
                 ],
-            ],
+            ];
+        }
+
+        return view('dashboard.index', [
+            'role' => $role,
+            'isManager' => $isManager,
+            'isTechnician' => $isTechnician,
+            'stats' => $stats,
             'attentionItems' => $attentionItems,
             'maintenanceChart' => [
                 'labels' => $chartDates->map(fn ($date) => $date->locale('id')->translatedFormat('d M'))->all(),
@@ -254,6 +290,9 @@ class DashboardController extends Controller
                 'total' => $conditionValues->sum(),
             ],
             'recentRequests' => (clone $requests)->latest()->limit(6)->get(),
+            'recentWorkOrders' => $isTechnician
+                ? (clone $workOrders)->latest()->limit(8)->get()
+                : collect(),
             'schedules' => $schedules,
             'lowStockParts' => $lowStockParts,
             'technicianWorkload' => $technicianWorkload,

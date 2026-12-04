@@ -1,10 +1,7 @@
 @extends('layouts.app')
 
-@php
-    $firstName = explode(' ', auth()->user()->name)[0];
-@endphp
 @section('title', 'Dasbor')
-@section('page-description', 'Selamat datang, '.$firstName)
+@section('page-description', 'Ringkasan operasional · '.now()->locale('id')->translatedFormat('l, d F Y'))
 
 @section('header-action')
     <a href="{{ route('maintenance-requests.create') }}" class="btn-primary">
@@ -15,21 +12,26 @@
 @endsection
 
 @section('content')
-    <section class="surface-panel overflow-hidden" aria-labelledby="attention-title">
+    <section class="surface-panel overflow-hidden rounded-xl" aria-labelledby="attention-title">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
-            <div>
-                <h2 id="attention-title" class="font-heading text-xl font-semibold text-text">Perlu tindakan</h2>
-                <p class="mt-1 text-sm text-text-2">Pekerjaan yang sebaiknya ditangani berikutnya.</p>
+            <div class="flex items-center gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning-bg text-warning">
+                    <i data-lucide="clipboard-clock" class="h-5 w-5" aria-hidden="true"></i>
+                </span>
+                <div>
+                    <h2 id="attention-title" class="font-heading text-lg font-semibold text-text">Perlu perhatian</h2>
+                    <p class="mt-1 text-sm text-text-2">Hal yang perlu ditinjau atau segera ditindaklanjuti.</p>
+                </div>
             </div>
             <a href="{{ route('maintenance-requests.index') }}" class="btn-quiet">
-                Lihat permintaan <span aria-hidden="true">→</span>
+                Lihat semua <span aria-hidden="true">→</span>
             </a>
         </div>
 
         @if ($attentionItems->isNotEmpty())
             <ul class="divide-y divide-border">
                 @foreach ($attentionItems as $item)
-                    <li class="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:px-6">
+                    <li class="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-sunken/60 sm:flex-row sm:items-center sm:px-6">
                         <x-status-badge :status="$item['badge']" :type="$item['badge_type']" />
                         <div class="min-w-0 flex-1">
                             <p class="truncate text-sm font-semibold text-text">{{ $item['title'] }}</p>
@@ -63,27 +65,29 @@
     <section class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan operasional">
         @foreach ($stats as $stat)
             @php
-                $variantClass = match ($stat['variant']) {
-                    'attention' => 'border-l-[3px] border-l-warning',
-                    'quiet' => 'p-4',
-                    default => '',
+                $iconSurface = match ($stat['icon']) {
+                    'clipboard-clock' => 'bg-warning-bg text-warning',
+                    'wrench' => 'bg-info-bg text-info',
+                    'circle-check' => 'bg-success-bg text-success',
+                    default => 'bg-primary-soft text-primary-ink',
                 };
-                $valueClass = $stat['variant'] === 'quiet' ? 'text-3xl' : 'text-4xl';
             @endphp
             @if (! empty($stat['url']))
-                <a href="{{ $stat['url'] }}" class="surface-panel group block p-5 transition-colors hover:bg-sunken {{ $variantClass }}">
+                <a href="{{ $stat['url'] }}" class="surface-panel group block rounded-xl p-5 transition duration-200 hover:-translate-y-0.5 hover:border-border-strong">
             @else
-                <article class="surface-panel p-5 {{ $variantClass }}">
+                <article class="surface-panel rounded-xl p-5">
             @endif
-                <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center justify-between gap-3">
                     <p class="text-sm font-medium text-text-2">{{ $stat['label'] }}</p>
-                    <i data-lucide="{{ $stat['icon'] }}" class="h-[18px] w-[18px] shrink-0 text-text-3" aria-hidden="true"></i>
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl {{ $iconSurface }}">
+                        <i data-lucide="{{ $stat['icon'] }}" class="h-[18px] w-[18px]" aria-hidden="true"></i>
+                    </span>
                 </div>
-                <p class="font-data {{ $valueClass }} mt-3 leading-none tracking-tight text-text">{{ number_format($stat['value'], 0, ',', '.') }}</p>
-                <div class="mt-2 flex items-center justify-between gap-2">
-                    <p class="text-xs text-text-3">{{ $stat['hint'] }}</p>
+                <p class="font-data mt-4 text-4xl leading-none tracking-tight text-text">{{ number_format($stat['value'], 0, ',', '.') }}</p>
+                <div class="mt-3 flex min-h-5 items-center justify-between gap-2">
+                    <p class="text-xs leading-5 text-text-3">{{ $stat['hint'] }}</p>
                     @if (isset($stat['action']))
-                        <span class="text-xs font-semibold text-primary-ink">{{ $stat['action'] }} <span aria-hidden="true">→</span></span>
+                        <span class="shrink-0 text-xs font-semibold text-primary-ink transition sm:opacity-0 sm:group-hover:opacity-100">{{ $stat['action'] }} <span aria-hidden="true">→</span></span>
                     @endif
                 </div>
             @if (! empty($stat['url']))
@@ -94,14 +98,19 @@
         @endforeach
     </section>
 
-    <section class="mt-6 grid gap-4 xl:grid-cols-5" aria-label="Aktivitas dan kondisi fasilitas">
-        <article class="surface-panel p-5 sm:p-6 xl:col-span-3">
+    <section class="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-5" aria-label="Aktivitas dan kondisi fasilitas">
+        <article class="surface-panel rounded-xl p-5 sm:p-6 xl:col-span-3">
             <div class="flex items-start justify-between gap-4">
-                <div>
-                    <h2 class="font-heading text-lg font-semibold text-text">Aktivitas permintaan</h2>
-                    <p class="mt-1 text-sm text-text-2">Laporan perbaikan dalam 30 hari terakhir.</p>
+                <div class="flex items-center gap-3">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-ink">
+                        <i data-lucide="clipboard-list" class="h-5 w-5" aria-hidden="true"></i>
+                    </span>
+                    <div>
+                        <h2 class="font-heading text-lg font-semibold text-text">Aktivitas permintaan</h2>
+                        <p class="mt-1 text-sm text-text-2">Tren laporan perbaikan selama 30 hari.</p>
+                    </div>
                 </div>
-                <span class="font-data text-xs text-text-3">30 HARI</span>
+                <span class="rounded-full bg-sunken px-3 py-1 font-data text-[10px] font-medium tracking-wide text-text-3">30 HARI</span>
             </div>
             @if ($maintenanceChart['total'] === 0)
                 <div class="mt-5 flex min-h-44 items-center justify-center border-t border-border text-center">
@@ -139,10 +148,15 @@
             @endif
         </article>
 
-        <article class="surface-panel p-5 sm:p-6 xl:col-span-2">
-            <div>
-                <h2 class="font-heading text-lg font-semibold text-text">Kondisi aset</h2>
-                <p class="mt-1 text-sm text-text-2">Ringkasan kondisi seluruh aset terdaftar.</p>
+        <article class="surface-panel rounded-xl p-5 sm:p-6 xl:col-span-2">
+            <div class="flex items-center gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-bg text-success">
+                    <i data-lucide="package" class="h-5 w-5" aria-hidden="true"></i>
+                </span>
+                <div>
+                    <h2 class="font-heading text-lg font-semibold text-text">Kondisi aset</h2>
+                    <p class="mt-1 text-sm text-text-2">Kondisi seluruh aset terdaftar.</p>
+                </div>
             </div>
             @if ($conditionChart['total'] === 0)
                 <div class="flex min-h-56 items-center justify-center text-center text-sm text-text-3">Belum ada data kondisi aset.</div>
@@ -163,11 +177,16 @@
         </article>
     </section>
 
-    <section class="surface-panel mt-6 overflow-hidden" aria-labelledby="recent-requests-title">
+    <section class="surface-panel mt-6 overflow-hidden rounded-xl" aria-labelledby="recent-requests-title">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
-            <div>
-                <h2 id="recent-requests-title" class="font-heading text-lg font-semibold text-text">Aktivitas permintaan</h2>
-                <p class="mt-1 text-sm text-text-2">Laporan perbaikan terbaru.</p>
+            <div class="flex items-center gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sunken text-text-2">
+                    <i data-lucide="list-checks" class="h-5 w-5" aria-hidden="true"></i>
+                </span>
+                <div>
+                    <h2 id="recent-requests-title" class="font-heading text-lg font-semibold text-text">Permintaan terbaru</h2>
+                    <p class="mt-1 text-sm text-text-2">Pantau status laporan perbaikan terkini.</p>
+                </div>
             </div>
             <a href="{{ route('maintenance-requests.index') }}" class="btn-quiet">Lihat semua <span aria-hidden="true">→</span></a>
         </div>
@@ -224,7 +243,7 @@
 
     @if ($isManager || $role === 'technician')
         <section class="mt-6 grid gap-4 xl:grid-cols-3" aria-label="Pemeliharaan dan persediaan">
-            <article class="surface-panel p-5">
+            <article class="surface-panel rounded-xl p-5">
                 <div class="flex items-start justify-between gap-3 border-b border-border pb-3">
                     <div>
                         <h2 class="font-heading text-base font-semibold text-text">Jadwal pemeliharaan</h2>
@@ -248,7 +267,7 @@
             </article>
 
             @if ($isManager)
-                <article class="surface-panel p-5">
+                <article class="surface-panel rounded-xl p-5">
                     <div class="flex items-start justify-between gap-3 border-b border-border pb-3">
                         <div>
                             <h2 class="font-heading text-base font-semibold text-text">Stok perlu diperiksa</h2>
@@ -274,7 +293,7 @@
                     </ul>
                 </article>
 
-                <article class="surface-panel p-5">
+                <article class="surface-panel rounded-xl p-5">
                     <div class="flex items-start justify-between gap-3 border-b border-border pb-3">
                         <div>
                             <h2 class="font-heading text-base font-semibold text-text">Beban teknisi</h2>

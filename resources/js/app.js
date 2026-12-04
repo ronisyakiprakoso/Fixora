@@ -1,5 +1,6 @@
 import {
     Archive,
+    ArrowRight,
     ArrowUpRight,
     Boxes,
     Building2,
@@ -12,6 +13,8 @@ import {
     LayoutDashboard,
     ListChecks,
     LogOut,
+    LockKeyhole,
+    Mail,
     MapPin,
     Menu,
     Package,
@@ -27,6 +30,7 @@ import {
 createIcons({
     icons: {
         Archive,
+        ArrowRight,
         ArrowUpRight,
         Boxes,
         Building2,
@@ -39,6 +43,8 @@ createIcons({
         LayoutDashboard,
         ListChecks,
         LogOut,
+        LockKeyhole,
+        Mail,
         MapPin,
         Menu,
         Package,

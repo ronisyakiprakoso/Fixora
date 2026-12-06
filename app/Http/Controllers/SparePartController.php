@@ -94,7 +94,9 @@ class SparePartController extends Controller
             'storage_location' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'is_active' => ['required', 'boolean'],
-            'stock_adjustment_reason' => [$sparePart ? 'nullable' : 'prohibited', 'string', 'max:255'],
+            'stock_adjustment_reason' => $sparePart
+                ? ['nullable', 'string', 'max:255']
+                : ['prohibited'],
         ];
     }
 

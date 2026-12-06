@@ -462,6 +462,12 @@ class DomainCrudTest extends TestCase
         $manager = $this->userWithRole('facility-manager');
 
         $this->actingAs($manager)
+            ->get(route('spare-parts.create'))
+            ->assertOk()
+            ->assertDontSee('name="stock_adjustment_reason"')
+            ->assertDontSee('id="is_active"');
+
+        $this->actingAs($manager)
             ->post(route('spare-parts.store'), [
                 'name' => 'Air filter',
                 'unit' => 'pcs',

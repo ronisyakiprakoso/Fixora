@@ -8,7 +8,7 @@
     <div><label for="minimum_stock">Batas stok minimum</label><input id="minimum_stock" type="number" min="0" name="minimum_stock" value="{{ old('minimum_stock', $sparePart->minimum_stock ?? 0) }}" required class="w-full"></div>
     <div><label for="unit_cost">Harga satuan</label><input id="unit_cost" type="number" min="0" step="0.01" name="unit_cost" value="{{ old('unit_cost', $sparePart->unit_cost ?? 0) }}" required class="w-full"></div>
     <div><label for="storage_location">Lokasi penyimpanan</label><input id="storage_location" name="storage_location" value="{{ old('storage_location', $sparePart->storage_location ?? '') }}" class="w-full"></div>
-    @if (isset($sparePart))
+    @if ($sparePart->exists)
         <div><label for="is_active">Status item</label><select id="is_active" name="is_active" class="w-full"><option value="1" @selected((string) old('is_active', (int) $sparePart->is_active) === '1')>Aktif</option><option value="0" @selected((string) old('is_active', (int) $sparePart->is_active) === '0')>Tidak aktif</option></select></div>
         <div><label for="stock_adjustment_reason">Alasan penyesuaian stok</label><input id="stock_adjustment_reason" name="stock_adjustment_reason" value="{{ old('stock_adjustment_reason') }}" placeholder="Contoh: stok opname" class="w-full"><x-input-error :messages="$errors->get('stock_adjustment_reason')" class="mt-1" /></div>
     @else

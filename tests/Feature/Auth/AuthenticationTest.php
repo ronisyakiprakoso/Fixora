@@ -17,7 +17,7 @@ class AuthenticationTest extends TestCase
         $response->assertStatus(200)
             ->assertSee('data-password-toggle', false)
             ->assertSee('name="remember"', false)
-            ->assertSee('Tetap masuk di perangkat ini')
+            ->assertSee('Ingat saya')
             ->assertSee('autocomplete="username"', false)
             ->assertSee('autocomplete="current-password"', false)
             ->assertDontSee('remember-email');

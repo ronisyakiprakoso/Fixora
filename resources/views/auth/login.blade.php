@@ -34,7 +34,7 @@
             <x-input-error :messages="$errors->get('password')" class="mt-1" />
         </div>
         <div>
-            <label class="!mb-0 flex items-center gap-2 text-sm font-normal text-text-2"><input type="checkbox" name="remember" class="rounded border-border-strong"> Tetap masuk di perangkat ini</label>
+            <label class="!mb-0 flex items-center gap-2 text-sm font-normal text-text-2"><input type="checkbox" name="remember" class="rounded border-border-strong"> Ingat saya</label>
             <p class="mt-1 ml-6 text-xs text-text-3">Sesi tetap aktif sampai Anda keluar.</p>
         </div>
         <button type="submit" class="btn-primary w-full justify-between rounded-lg px-4">
